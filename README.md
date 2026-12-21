@@ -10,11 +10,9 @@ TypeScript everywhere.
 | Web      | Next.js (App Router), Tailwind  | 3001 | `apps/web/` |
 | Database | PostgreSQL 16                   | 5432 | Docker      |
 
-The worker process arrives with the job infrastructure.
-
 ## Prerequisites
 
-- Node.js 22 or newer (`nvm use` reads `.nvmrc`)
+- Node.js 22.12 or newer (`nvm use` reads `.nvmrc`)
 - Docker with Compose
 
 ## Local setup
@@ -25,6 +23,7 @@ cp .env.example .env         # then fill in the secrets
 docker compose up -d         # PostgreSQL 16
 npm run migration:run -w apps/api
 npm run start:dev -w apps/api   # API on http://localhost:3000/api/v1
+npm run start:worker:dev -w apps/api   # worker, in another terminal
 ```
 
 If port 5432 is already taken, set `POSTGRES_PORT` in `.env` and use the same port in
@@ -103,6 +102,25 @@ is the first `X-Forwarded-For` address, because behind the Vercel rewrite the pr
 Vercel. Callers can forge it when they reach the API directly, so login and sign-up also have wider
 ceilings on the address the proxy saw. The API must run behind exactly one reverse proxy.
 
+## Background jobs
+
+The worker consumes pg-boss queues and runs the cron schedules over `DATABASE_DIRECT_URL`; the API
+only enqueues (`apps/api/src/common/jobs/`).
+
+- Add the job name and its data to `JobPayloads` by declaration merging, and put
+  `@JobHandler('<module>.<action>', options)` on a provider method. A name without a handler cannot
+  be enqueued.
+- `JobsService.enqueue(name, data, { tx })` stores the job only if the transaction commits.
+  `singletonKey` keeps one waiting job per key, with the latest data.
+- Handlers must be safe to run twice. `IdempotencyService.runIdempotent(key, work)` guards side
+  effects such as emails.
+- A cron job receives `scheduledFor`, the occurrence it stands for. Use it instead of the clock when
+  a retry must compute the same thing.
+- `/api/v1/health` reports `queue.lagSeconds`, and `degraded: true` above 10 minutes. It still
+  answers 200, because restarting the API does not help a lagging worker.
+- In tests, `runJob(app, name, data)` calls a handler directly and `RecordingJobsService` replaces
+  `JobsService`.
+
 ## Docker image
 
 The API and the worker share one image, built from the repository root.
@@ -110,7 +128,7 @@ The API and the worker share one image, built from the repository root.
 ```bash
 docker build -f apps/api/Dockerfile -t teacherhub-api .
 docker run --env-file .env teacherhub-api                       # API
-docker run --env-file .env teacherhub-api node dist/worker.js   # worker (not there yet)
+docker run --env-file .env teacherhub-api node dist/worker.js   # worker
 ```
 
 ## CI

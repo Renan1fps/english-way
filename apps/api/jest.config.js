@@ -2,7 +2,12 @@ const shared = {
   rootDir: __dirname,
   testEnvironment: 'node',
   moduleFileExtensions: ['ts', 'js', 'json'],
-  transform: { '^.+\\.ts$': ['ts-jest', { tsconfig: '<rootDir>/tsconfig.json' }] },
+  transform: {
+    '^.+\\.ts$': ['ts-jest', { tsconfig: '<rootDir>/tsconfig.json' }],
+    '^.+\\.js$': '<rootDir>/test/esm-to-commonjs.js',
+  },
+  // pg-boss and these dependencies ship ES modules only, which Jest cannot require on Node 22.
+  transformIgnorePatterns: ['/node_modules/(?!(pg-boss|serialize-error|non-error)/)'],
 };
 
 /** @type {import('jest').Config} */

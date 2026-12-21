@@ -13,6 +13,8 @@ export type TestAppOverrides = {
   providers?: { provide: InjectionToken; useValue: unknown }[];
   /** Adds controllers that only exist in a test. */
   controllers?: Type[];
+  /** Adds job handlers that only exist in a test. */
+  jobHandlers?: Type[];
 };
 
 /** Boots the whole application against the test database, with a clock the test controls. */
@@ -21,6 +23,7 @@ export async function createTestApp(overrides: TestAppOverrides = {}) {
   const builder = Test.createTestingModule({
     imports: [AppModule],
     controllers: overrides.controllers ?? [],
+    providers: overrides.jobHandlers ?? [],
   });
   builder.overrideProvider(Clock).useValue(clock);
   for (const { provide, useValue } of overrides.providers ?? []) {

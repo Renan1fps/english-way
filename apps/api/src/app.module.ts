@@ -4,6 +4,7 @@ import { ClockModule } from './common/clock';
 import { AppConfigModule } from './common/config/app-config.module';
 import { CryptoModule } from './common/crypto';
 import { HealthModule } from './common/health';
+import { JobsModule } from './common/jobs';
 import { LoggingModule } from './common/logging/logging.module';
 import { DatabaseModule } from './database/database.module';
 import { AuthModule } from './modules/auth';
@@ -18,6 +19,7 @@ import { AuthModule } from './modules/auth';
     CryptoModule,
     HealthModule,
     AuthModule,
+    JobsModule,
   ],
 })
 export class AppModule {}
