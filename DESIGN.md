@@ -112,6 +112,10 @@ References shown by the product owner set the mood only. The layouts, copy and c
 here are TeacherHub's own. Never reproduce another product's page structure, headline
 pattern, logo, mascot, copy or images.
 
+The approved look of the landing page and dashboard, with its animations, is in
+[docs/design/landing-preview.html](docs/design/landing-preview.html). Match its layout and
+motion, but rebuild it with real components. Its students, prices and plans are placeholders.
+
 **Key Characteristics:**
 
 - White, near-black and one blue. No second accent.
