@@ -10,7 +10,7 @@ TypeScript everywhere.
 | Web      | Next.js (App Router), Tailwind  | 3001 | `apps/web/` |
 | Database | PostgreSQL 16                   | 5432 | Docker      |
 
-`apps/web` is still a placeholder. The worker process arrives with the job infrastructure.
+The worker process arrives with the job infrastructure.
 
 ## Prerequisites
 
@@ -41,6 +41,25 @@ docker compose --profile mail up -d      # Mailpit (email), inbox on http://loca
 ```
 
 Stop everything with `docker compose --profile "*" down` (add `-v` to delete the data).
+
+## Web app
+
+```bash
+cp apps/web/.env.example apps/web/.env.local   # optional: API_URL defaults to http://localhost:3000
+npm run dev -w apps/web                        # http://localhost:3001
+```
+
+The browser calls the API through `/api/*`, which Next.js rewrites to `API_URL`, so session
+cookies stay first-party. `next build` fixes that destination, so set `API_URL` when building for
+a deploy.
+
+The typeface, General Sans, is not in the repository: its [license](apps/web/src/app/fonts/FFL.txt)
+allows self-hosting but not redistribution. `dev` and `build` download it from Fontshare into
+`apps/web/src/app/fonts/` and verify each file's checksum, so **the first run of either needs access
+to `cdn.fontshare.com`**, in CI and on the deploy host too. Later runs reuse the files.
+
+The API client is typed from the OpenAPI document. After an endpoint changes, run
+`npm run openapi:export -w apps/api` and then `npm run api:types -w apps/web`.
 
 ## Scripts
 

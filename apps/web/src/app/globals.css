@@ -1,0 +1,132 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+/* Tokens from DESIGN.md. The default palette, radii and shadows are removed on purpose. */
+@theme {
+  --color-*: initial;
+  --color-blue: #2450ff;
+  --color-blue-hover: #1a3ccb;
+  --color-blue-pale: #e9edff;
+  --color-blue-soft: #cbd5ff;
+  --color-on-blue: #e4e9ff;
+  --color-black: #0a0a0a;
+  --color-white: #ffffff;
+  --color-wash: #fafafa;
+  --color-canvas: #f4f5f7;
+  --color-tint: #f0f0f0;
+  --color-hairline: #e5e5e5;
+  --color-field-line: #808080;
+  --color-gray-text: #5c5f66;
+  --color-alert: #b3261e;
+
+  --radius-*: initial;
+  --radius-control: 12px;
+  --radius-card: 20px;
+  --radius-panel: 24px;
+  --radius-pill: 999px;
+
+  --shadow-*: initial;
+  --shadow-float: 0 8px 30px rgb(0 0 0 / 0.1);
+
+  --text-hero: clamp(2.375rem, 6vw, 3.75rem);
+  --text-hero--line-height: 1;
+  --text-hero--letter-spacing: -0.04em;
+  --text-hero--font-weight: 600;
+  --text-heading: clamp(1.875rem, 4.5vw, 3rem);
+  --text-heading--line-height: 1.05;
+  --text-heading--letter-spacing: -0.035em;
+  --text-heading--font-weight: 600;
+  --text-screen-title: 1.75rem;
+  --text-screen-title--line-height: 1.15;
+  --text-screen-title--letter-spacing: -0.03em;
+  --text-screen-title--font-weight: 600;
+  --text-title: 1.125rem;
+  --text-title--line-height: 1.35;
+  --text-title--letter-spacing: -0.015em;
+  --text-title--font-weight: 600;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5;
+  --text-label: 0.875rem;
+  --text-label--line-height: 1.4;
+  --text-label--font-weight: 500;
+  /* Navigation labels only: nothing in the product is smaller. */
+  --text-nav: 0.75rem;
+  --text-nav--line-height: 1.4;
+  --text-nav--font-weight: 500;
+}
+
+/* shadcn/ui names, pointed at the tokens so that later `shadcn add` output stays on brand. */
+@theme inline {
+  --font-sans: var(--font-general-sans), sans-serif;
+
+  --color-background: var(--color-white);
+  --color-foreground: var(--color-black);
+  --color-card: var(--color-white);
+  --color-card-foreground: var(--color-black);
+  --color-popover: var(--color-white);
+  --color-popover-foreground: var(--color-black);
+  --color-primary: var(--color-blue);
+  --color-primary-foreground: var(--color-white);
+  --color-secondary: var(--color-white);
+  --color-secondary-foreground: var(--color-black);
+  --color-muted: var(--color-tint);
+  --color-muted-foreground: var(--color-gray-text);
+  --color-accent: var(--color-blue-pale);
+  --color-accent-foreground: var(--color-blue-hover);
+  --color-destructive: var(--color-alert);
+  --color-border: var(--color-hairline);
+  --color-input: var(--color-field-line);
+  --color-ring: var(--color-blue);
+
+  --radius-sm: var(--radius-control);
+  --radius-md: var(--radius-control);
+  --radius-lg: var(--radius-control);
+  --radius-xl: var(--radius-card);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-hairline);
+  }
+
+  html {
+    color-scheme: light;
+  }
+
+  /* Keeps a focused element from scrolling under the floating navigation. */
+  html:has([data-bottom-nav]) {
+    scroll-padding-bottom: 6rem;
+  }
+
+  body {
+    background: var(--color-white);
+    color: var(--color-black);
+    caret-color: var(--color-blue);
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1,
+  h2 {
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background: var(--color-blue-soft);
+    color: var(--color-black);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-blue);
+    outline-offset: 3px;
+  }
+
+  [data-surface='blue'] :focus-visible {
+    outline-color: var(--color-white);
+  }
+
+  .lucide {
+    stroke-width: 1.75;
+  }
+}
