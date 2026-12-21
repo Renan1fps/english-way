@@ -11,6 +11,14 @@ export interface UserRegisteredHandler {
   handle(user: UserSummary, manager: EntityManager): Promise<void>;
 }
 
+/**
+ * Accepts the invite a person arrived with when signing in with Google (task_07). Write through
+ * `manager`: a rejection fails the sign-in and rolls back a newly created user.
+ */
+export interface InviteAcceptor {
+  accept(userId: string, inviteToken: string, manager: EntityManager): Promise<void>;
+}
+
 /** Adds the parts of `/auth/me` owned by another module (teacher, enrollments). */
 export interface MeContributor {
   contribute(userId: string): Promise<Partial<MeDto>>;
@@ -25,6 +33,12 @@ export class AuthHooks {
   private readonly registeredHandlers: UserRegisteredHandler[] = [];
   private readonly meContributors: MeContributor[] = [];
 
+  private inviteAcceptor?: InviteAcceptor;
+
+  setInviteAcceptor(acceptor: InviteAcceptor): void {
+    this.inviteAcceptor = acceptor;
+  }
+
   onUserRegistered(handler: UserRegisteredHandler): void {
     this.registeredHandlers.push(handler);
   }
@@ -37,6 +51,10 @@ export class AuthHooks {
     for (const handler of this.registeredHandlers) {
       await handler.handle(user, manager);
     }
+  }
+
+  async acceptInvite(userId: string, inviteToken: string, manager: EntityManager): Promise<void> {
+    await this.inviteAcceptor?.accept(userId, inviteToken, manager);
   }
 
   async contributeToMe(userId: string): Promise<Partial<MeDto>> {

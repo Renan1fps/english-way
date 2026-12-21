@@ -6,6 +6,12 @@ import { NotificationsModule } from '../notifications';
 import { AuthHooks } from './auth-hooks';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { GoogleAuthController } from './google/google-auth.controller';
+import { GoogleAuthService } from './google/google-auth.service';
+import { GoogleIdentityClient } from './google/google-identity.client';
+import { GoogleOidcClient } from './google/google-oidc.client';
+import { PasswordController } from './password.controller';
+import { PasswordResetService } from './password-reset.service';
 import { AuthToken } from './entities/auth-token.entity';
 import { Session } from './entities/session.entity';
 import { User } from './entities/user.entity';
@@ -22,7 +28,7 @@ import { UsersService } from './users.service';
     ThrottlerModule.forRoot(THROTTLER_OPTIONS),
     NotificationsModule,
   ],
-  controllers: [AuthController],
+  controllers: [AuthController, GoogleAuthController, PasswordController],
   providers: [
     AuthService,
     AuthHooks,
@@ -30,6 +36,9 @@ import { UsersService } from './users.service';
     SessionsService,
     TokensService,
     PasswordHasher,
+    PasswordResetService,
+    GoogleAuthService,
+    { provide: GoogleIdentityClient, useClass: GoogleOidcClient },
     { provide: APP_GUARD, useClass: SessionGuard },
   ],
   exports: [AuthService, AuthHooks],

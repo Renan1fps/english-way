@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Env } from './env.schema';
 
+export type GoogleCredentials = { clientId: string; clientSecret: string; redirectUri: string };
+
 @Injectable()
 export class AppConfig {
   constructor(private readonly config: ConfigService<Env, true>) {}
@@ -40,6 +42,15 @@ export class AppConfig {
 
   get sessionSecret(): string {
     return this.get('SESSION_SECRET');
+  }
+
+  /** Null until the three Google variables are set. */
+  get google(): GoogleCredentials | null {
+    const clientId = this.get('GOOGLE_CLIENT_ID');
+    const clientSecret = this.get('GOOGLE_CLIENT_SECRET');
+    const redirectUri = this.get('GOOGLE_REDIRECT_URI');
+    if (!clientId || !clientSecret || !redirectUri) return null;
+    return { clientId, clientSecret, redirectUri };
   }
 
   get encryptionKey(): Buffer {

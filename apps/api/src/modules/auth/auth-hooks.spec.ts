@@ -1,7 +1,7 @@
 import { mock } from 'jest-mock-extended';
 import type { EntityManager } from 'typeorm';
 import { AuthHooks } from './auth-hooks';
-import type { MeContributor, UserRegisteredHandler } from './auth-hooks';
+import type { InviteAcceptor, MeContributor, UserRegisteredHandler } from './auth-hooks';
 
 const user = { id: 'user-1', email: 'ana@example.com', name: 'Ana', emailVerified: false };
 
@@ -18,6 +18,16 @@ test('Deve avisar quem se registrou, com o mesmo gerenciador de transação', as
   hooks.onUserRegistered(handler);
   await hooks.userRegistered(user, manager);
   expect(handler.handle).toHaveBeenCalledWith(user, manager);
+});
+
+test('Deve entregar o convite a quem o aceita, e ignorá-lo sem ninguém registrado', async () => {
+  const hooks = new AuthHooks();
+  const manager = mock<EntityManager>();
+  await expect(hooks.acceptInvite(user.id, 'invite-token', manager)).resolves.toBeUndefined();
+  const acceptor = mock<InviteAcceptor>();
+  hooks.setInviteAcceptor(acceptor);
+  await hooks.acceptInvite(user.id, 'invite-token', manager);
+  expect(acceptor.accept).toHaveBeenCalledWith(user.id, 'invite-token', manager);
 });
 
 test('Deve juntar as partes de cada contribuinte do /auth/me', async () => {

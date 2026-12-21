@@ -25,6 +25,10 @@ const envSchema = z.object({
     .refine((key) => Buffer.from(key, 'base64').length === ENCRYPTION_KEY_BYTES, {
       message: `Must be ${ENCRYPTION_KEY_BYTES} bytes, base64 encoded`,
     }),
+  // Google sign-in stays off until all three are set.
+  GOOGLE_CLIENT_ID: optionalText,
+  GOOGLE_CLIENT_SECRET: optionalText,
+  GOOGLE_REDIRECT_URI: optionalText.pipe(httpUrl.optional()),
   SENTRY_DSN: optionalText,
   GIT_SHA: optionalText,
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),

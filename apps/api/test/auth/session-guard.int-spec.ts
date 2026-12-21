@@ -5,9 +5,13 @@ import { createTestApp } from '../utils';
 
 // Adding a route here makes it reachable without a session: do it on purpose.
 const PUBLIC_ROUTES = [
+  'GET /api/v1/auth/google',
+  'GET /api/v1/auth/google/callback',
   'GET /api/v1/health',
   'POST /api/v1/auth/email/verify',
   'POST /api/v1/auth/login',
+  'POST /api/v1/auth/password/forgot',
+  'POST /api/v1/auth/password/reset',
   'POST /api/v1/auth/register',
 ];
 

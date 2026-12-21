@@ -1,6 +1,7 @@
 /** The data each template needs. Add a template by adding its entry here. */
 export type MailTemplates = {
   'email-verify': { name: string; link: string };
+  'password-reset': { name: string; link: string };
 };
 
 export type MailTemplate = keyof MailTemplates;

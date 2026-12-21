@@ -99,3 +99,15 @@ describe('Limite do reenvio: 3 por hora por email', () => {
     expect(context.mailer.sent).toHaveLength(4);
   });
 });
+
+describe('Limite do esqueci a senha: 3 por hora por email', () => {
+  const forgot = (email: string, visitor?: string) =>
+    post('password/forgot', visitor).send({ email });
+
+  test('Deve bloquear o quarto pedido daquele email, de qualquer endereço', async () => {
+    const first = await statuses(3, () => forgot('ana@example.com'));
+    expect(first).toEqual([204, 204, 204]);
+    expect((await forgot('ANA@example.com', '198.51.100.4')).body.code).toBe('RATE_LIMITED');
+    expect((await forgot('bia@example.com')).status).toBe(204);
+  });
+});

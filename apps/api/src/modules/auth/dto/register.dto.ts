@@ -4,7 +4,7 @@ import { IsEmail, IsNotEmpty, IsString, MaxLength, MinLength } from 'class-valid
 import { PASSWORD_MIN_LENGTH } from '../password-hasher';
 import { trim } from './trim';
 
-const NAME_MAX_LENGTH = 120;
+export const NAME_MAX_LENGTH = 120;
 
 export class RegisterDto {
   @ApiProperty({ format: 'email' })

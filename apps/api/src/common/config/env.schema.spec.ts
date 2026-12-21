@@ -16,6 +16,11 @@ test('Deve aplicar os valores padrão das variáveis opcionais', () => {
   expect(env.SENTRY_DSN).toBeUndefined();
 });
 
+test('Deve iniciar com as variáveis do Google vazias, como no .env.example', () => {
+  const empty = { GOOGLE_CLIENT_ID: '', GOOGLE_CLIENT_SECRET: '', GOOGLE_REDIRECT_URI: '' };
+  expect(validateEnv({ ...validEnv, ...empty }).GOOGLE_REDIRECT_URI).toBeUndefined();
+});
+
 test.each([
   'DATABASE_URL',
   'DATABASE_DIRECT_URL',
@@ -33,6 +38,7 @@ test.each([
   ['ENCRYPTION_KEY', Buffer.alloc(16).toString('base64')],
   ['ENCRYPTION_KEY', 'not base64 at all'],
   ['PORT', 'abc'],
+  ['GOOGLE_REDIRECT_URI', 'not-a-url'],
   ['LOG_LEVEL', 'loud'],
   ['MAIL_DRIVER', 'smtp'],
 ])('Não deve aceitar %s com o valor inválido "%s"', (name, value) => {

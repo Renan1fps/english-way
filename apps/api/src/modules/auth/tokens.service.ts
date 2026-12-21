@@ -1,6 +1,6 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { EntityManager, IsNull, MoreThan, Repository } from 'typeorm';
+import { EntityManager, In, IsNull, MoreThan, Repository } from 'typeorm';
 import { Clock } from '../../common/clock';
 import { ProblemException } from '../../common/errors';
 import { AuthToken } from './entities/auth-token.entity';
@@ -12,6 +12,9 @@ export type TokenSubject = { userId?: string; studentId?: string };
 export type IssueTokenInput = TokenSubject & { ttl: number };
 
 export type ConsumedToken = { userId: string | null; studentId: string | null };
+
+// The kinds that act on an existing account. An invite is left alone: it may be the one in use.
+const ACCOUNT_TOKEN_KINDS: AuthTokenKind[] = ['email_verify', 'password_reset'];
 
 /** Single-use, expiring tokens. Pass a transaction manager to make a write part of it. */
 @Injectable()
@@ -58,6 +61,16 @@ export class TokensService {
       throw new ProblemException(HttpStatus.BAD_REQUEST, 'TOKEN_INVALID', 'Invalid or expired');
     }
     return { userId: row.user_id, studentId: row.student_id };
+  }
+
+  /** Spends the user's outstanding verification and password reset links. */
+  async revokeAccountTokens(userId: string, manager: EntityManager): Promise<void> {
+    // TypeORM drops an empty condition, which would spend everyone's tokens.
+    if (!userId) throw new Error('revokeAccountTokens requires a userId');
+    await this.repository(manager).update(
+      { userId, kind: In(ACCOUNT_TOKEN_KINDS), usedAt: IsNull() },
+      { usedAt: this.clock.now() },
+    );
   }
 
   private repository(manager?: EntityManager): Repository<AuthToken> {
