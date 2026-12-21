@@ -10,6 +10,14 @@ export class AppConfig {
     return this.get('NODE_ENV') === 'production';
   }
 
+  get isDevelopment(): boolean {
+    return this.get('NODE_ENV') === 'development';
+  }
+
+  get mailDriver(): Env['MAIL_DRIVER'] {
+    return this.get('MAIL_DRIVER');
+  }
+
   get port(): number {
     return this.get('PORT');
   }

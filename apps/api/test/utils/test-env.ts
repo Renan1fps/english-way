@@ -7,6 +7,7 @@ export function buildTestEnv(databaseUrl: string): Record<string, string> {
     API_URL: 'http://localhost:3000',
     SESSION_SECRET: 'test-session-secret-0123456789abcdef',
     ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
+    MAIL_DRIVER: 'memory',
     SENTRY_DSN: '',
     LOG_LEVEL: 'silent',
   };

@@ -93,6 +93,16 @@ RFC 7807 `application/problem+json` with a stable `code`.
 
 Commit `openapi.json` after changing an endpoint or a DTO: the web app generates its types from it.
 
+### Authentication
+
+Every route needs the `th_session` cookie unless it is marked `@Public()`. With the default
+`MAIL_DRIVER=console` nothing is sent: in development, the verification link is in the API log.
+
+Rate limits on `/api/v1/auth` are counted in memory, so each API instance has its own. The visitor
+is the first `X-Forwarded-For` address, because behind the Vercel rewrite the proxy only sees
+Vercel. Callers can forge it when they reach the API directly, so login and sign-up also have wider
+ceilings on the address the proxy saw. The API must run behind exactly one reverse proxy.
+
 ## Docker image
 
 The API and the worker share one image, built from the repository root.

@@ -3,6 +3,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Type } from 'class-transformer';
 import { IsEmail, IsInt, ValidateNested } from 'class-validator';
 import type TestAgent from 'supertest/lib/agent';
+import { Public } from '../src/common/auth';
 import { AppConfig } from '../src/common/config';
 import { ProblemException } from '../src/common/errors';
 import { createTestApp } from './utils';
@@ -21,6 +22,7 @@ class ProbeDto {
   items!: ItemDto[];
 }
 
+@Public()
 @Controller('probe')
 class ProbeController {
   @Get('problem')

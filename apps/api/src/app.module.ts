@@ -6,6 +6,7 @@ import { CryptoModule } from './common/crypto';
 import { HealthModule } from './common/health';
 import { LoggingModule } from './common/logging/logging.module';
 import { DatabaseModule } from './database/database.module';
+import { AuthModule } from './modules/auth';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { DatabaseModule } from './database/database.module';
     ClockModule,
     CryptoModule,
     HealthModule,
+    AuthModule,
   ],
 })
 export class AppModule {}

@@ -12,6 +12,7 @@ const validEnv = {
 test('Deve aplicar os valores padrão das variáveis opcionais', () => {
   const env = validateEnv({ ...validEnv, SENTRY_DSN: '' });
   expect(env).toMatchObject({ NODE_ENV: 'development', PORT: 3000, LOG_LEVEL: 'info' });
+  expect(env.MAIL_DRIVER).toBe('console');
   expect(env.SENTRY_DSN).toBeUndefined();
 });
 
@@ -33,6 +34,7 @@ test.each([
   ['ENCRYPTION_KEY', 'not base64 at all'],
   ['PORT', 'abc'],
   ['LOG_LEVEL', 'loud'],
+  ['MAIL_DRIVER', 'smtp'],
 ])('Não deve aceitar %s com o valor inválido "%s"', (name, value) => {
   expect(() => validateEnv({ ...validEnv, [name]: value })).toThrow(name);
 });
