@@ -62,15 +62,31 @@ npm run test:int                       # needs Docker (Testcontainers)
 
 ## Test Automation
 
-> **MANDATORY:** Every code change ships with its tests. If the `test-automation` skill
-> exists in `.claude/skills/test-automation/`, load it before writing or editing code and
-> follow it. The rules below apply either way.
+> **MANDATORY:** Every code change ships with its tests. Before writing or editing code,
+> load the **`test-automation` skill**
+> ([.claude/skills/test-automation/](.claude/skills/test-automation/SKILL.md)) and follow it.
+
+In short:
 
 - **API:** Jest + ts-jest. Unit tests sit next to the code (`*.spec.ts`); integration
   tests go in `apps/api/test/` (`*.int-spec.ts`) and use Testcontainers and Supertest.
-- **Web:** Vitest + Testing Library. End-to-end tests use Playwright.
+- **Web:** Vitest + Testing Library. End-to-end tests use Playwright, in `apps/web/e2e/`.
 - Pure domain code aims for near 100% branch coverage.
 - Every new teacher or student endpoint has a cross-tenant test asserting 404.
+
+## Design
+
+> **MANDATORY:** Before creating or changing any UI in `apps/web/`, read
+> [DESIGN.md](DESIGN.md) and load the **`impeccable`** skill. For animations and
+> gestures, also load **`emil-design-eng`**. Before finishing, run impeccable's
+> `critique` on the screens you changed and fix what it finds.
+
+- DESIGN.md wins over any skill's own taste. Do not invent colors, fonts or radii; if a
+  token is missing, add it there first.
+- Tailwind and shadcn/ui are the base, restyled with the DESIGN.md tokens. Do not ship
+  shadcn's default look.
+- If a skill is not available in the session, say so in your report instead of silently
+  skipping it, and still follow DESIGN.md.
 
 ## Coding Standards
 
