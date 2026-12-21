@@ -10,7 +10,7 @@ TypeScript everywhere.
 | Web      | Next.js (App Router), Tailwind  | 3001 | `apps/web/` |
 | Database | PostgreSQL 16                   | 5432 | Docker      |
 
-`apps/api` and `apps/web` are still placeholders.
+`apps/web` is still a placeholder. The worker process arrives with the job infrastructure.
 
 ## Prerequisites
 
@@ -23,10 +23,15 @@ TypeScript everywhere.
 npm install                  # all workspaces, from the root
 cp .env.example .env         # then fill in the secrets
 docker compose up -d         # PostgreSQL 16
+npm run migration:run -w apps/api
+npm run start:dev -w apps/api   # API on http://localhost:3000/api/v1
 ```
 
 If port 5432 is already taken, set `POSTGRES_PORT` in `.env` and use the same port in
 `DATABASE_URL` and `DATABASE_DIRECT_URL`.
+
+The API reads `.env` from the repository root (or `apps/api/`) and refuses to start when a
+required variable is missing or invalid. Variables already set in the environment win.
 
 The optional services start only with their profile:
 
@@ -54,15 +59,29 @@ Run from the root. Except for `format`, each one runs in every workspace that de
 
 `CLAUDE.md`, `DESIGN.md`, `docs/` and `.claude/` are left out of Prettier (`.prettierignore`).
 
+## API
+
+Health check on `/api/v1/health`; Swagger UI on `/api/v1/docs` (not in production). Errors are
+RFC 7807 `application/problem+json` with a stable `code`.
+
+| Script (add `-w apps/api`)                                     | What it does                                |
+| -------------------------------------------------------------- | ------------------------------------------- |
+| `npm run openapi:export`                                       | Writes `apps/api/openapi.json`, no database |
+| `npm run migration:generate -- src/database/migrations/<name>` | Migration from the entity changes           |
+| `npm run migration:create -- src/database/migrations/<name>`   | Empty migration                             |
+| `npm run migration:run` / `migration:revert`                   | Applies the pending ones / reverts the last |
+| `npm run migration:check`                                      | Fails if entities and schema drift apart    |
+
+Commit `openapi.json` after changing an endpoint or a DTO: the web app generates its types from it.
+
 ## Docker image
 
-The API and the worker share one image, built from the repository root. It builds once
-`apps/api` has a `build` script.
+The API and the worker share one image, built from the repository root.
 
 ```bash
 docker build -f apps/api/Dockerfile -t teacherhub-api .
-docker run teacherhub-api                       # API
-docker run teacherhub-api node dist/worker.js   # worker
+docker run --env-file .env teacherhub-api                       # API
+docker run --env-file .env teacherhub-api node dist/worker.js   # worker (not there yet)
 ```
 
 ## CI

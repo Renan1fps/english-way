@@ -15,6 +15,21 @@ jobs:
   ci:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Only the migrations check uses it; integration tests start their own with Testcontainers.
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: teacherhub
+          POSTGRES_PASSWORD: teacherhub
+          POSTGRES_DB: teacherhub
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U teacherhub -d teacherhub"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -28,7 +43,11 @@ jobs:
       - run: npm run test:unit
       # Testcontainers uses the Docker daemon that ubuntu-latest already provides.
       - run: npm run test:int
-      # Placeholder: does nothing until task_02 adds the script (and the database it needs).
+      # Fails when the entities and the migrated schema drift apart.
       - name: Migrations check
-        run: npm run migration:check -w apps/api --if-present
+        env:
+          DATABASE_URL: postgresql://teacherhub:teacherhub@localhost:5432/teacherhub
+        run: |
+          npm run migration:run -w apps/api
+          npm run migration:check -w apps/api
       - run: npm run build

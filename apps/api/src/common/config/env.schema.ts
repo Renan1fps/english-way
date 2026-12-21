@@ -1,0 +1,38 @@
+import { z } from 'zod';
+
+const ENCRYPTION_KEY_BYTES = 32;
+const SESSION_SECRET_MIN_LENGTH = 32;
+const DEFAULT_PORT = 3000;
+
+const postgresUrl = z.url({ protocol: /^postgres(ql)?$/ });
+const httpUrl = z.url({ protocol: /^https?$/ });
+const optionalText = z
+  .string()
+  .optional()
+  .transform((value) => value || undefined);
+
+const envSchema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().int().positive().default(DEFAULT_PORT),
+  DATABASE_URL: postgresUrl,
+  DATABASE_DIRECT_URL: postgresUrl,
+  APP_URL: httpUrl,
+  API_URL: httpUrl,
+  SESSION_SECRET: z.string().min(SESSION_SECRET_MIN_LENGTH),
+  ENCRYPTION_KEY: z
+    .base64()
+    .refine((key) => Buffer.from(key, 'base64').length === ENCRYPTION_KEY_BYTES, {
+      message: `Must be ${ENCRYPTION_KEY_BYTES} bytes, base64 encoded`,
+    }),
+  SENTRY_DSN: optionalText,
+  GIT_SHA: optionalText,
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+});
+
+export type Env = z.infer<typeof envSchema>;
+
+export function validateEnv(env: Record<string, unknown>): Env {
+  const result = envSchema.safeParse(env);
+  if (result.success) return result.data;
+  throw new Error(`Invalid environment variables:\n${z.prettifyError(result.error)}`);
+}

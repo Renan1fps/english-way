@@ -1,0 +1,38 @@
+import { validateEnv } from './env.schema';
+
+const validEnv = {
+  DATABASE_URL: 'postgresql://user:pass@localhost:5432/db',
+  DATABASE_DIRECT_URL: 'postgresql://user:pass@localhost:5432/db',
+  APP_URL: 'http://localhost:3001',
+  API_URL: 'http://localhost:3000',
+  SESSION_SECRET: 's'.repeat(32),
+  ENCRYPTION_KEY: Buffer.alloc(32, 1).toString('base64'),
+};
+
+test('Deve aplicar os valores padrão das variáveis opcionais', () => {
+  const env = validateEnv({ ...validEnv, SENTRY_DSN: '' });
+  expect(env).toMatchObject({ NODE_ENV: 'development', PORT: 3000, LOG_LEVEL: 'info' });
+  expect(env.SENTRY_DSN).toBeUndefined();
+});
+
+test.each([
+  'DATABASE_URL',
+  'DATABASE_DIRECT_URL',
+  'APP_URL',
+  'API_URL',
+  'SESSION_SECRET',
+  'ENCRYPTION_KEY',
+])('Não deve iniciar sem a variável %s', (name) => {
+  expect(() => validateEnv({ ...validEnv, [name]: undefined })).toThrow(name);
+});
+
+test.each([
+  ['DATABASE_URL', 'not-a-url'],
+  ['SESSION_SECRET', 'short'],
+  ['ENCRYPTION_KEY', Buffer.alloc(16).toString('base64')],
+  ['ENCRYPTION_KEY', 'not base64 at all'],
+  ['PORT', 'abc'],
+  ['LOG_LEVEL', 'loud'],
+])('Não deve aceitar %s com o valor inválido "%s"', (name, value) => {
+  expect(() => validateEnv({ ...validEnv, [name]: value })).toThrow(name);
+});
