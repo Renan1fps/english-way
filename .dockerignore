@@ -1,0 +1,12 @@
+.git
+.github
+.claude
+.compozy
+.idea
+docs
+**/node_modules
+**/dist
+**/.next
+**/coverage
+**/.env*
+**/*.log

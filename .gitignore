@@ -1,2 +1,9 @@
 .idea
 .compozy
+node_modules
+dist
+.next
+coverage
+.env*
+!.env.example
+*.log

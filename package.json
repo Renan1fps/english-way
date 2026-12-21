@@ -1,7 +1,8 @@
 {
   "name": "english-way",
   "version": "1.0.0",
-  "description": "",
+  "private": true,
+  "description": "TeacherHub: management tool for independent English teachers and their students",
   "keywords": [
     "english"
   ],
@@ -16,8 +17,29 @@
   "license": "ISC",
   "author": "@renan1fps",
   "type": "commonjs",
-  "main": "index.js",
+  "workspaces": [
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
-    "test": "npm run test"
+    "lint": "eslint --max-warnings 0 . --ignore-pattern \"apps/**\" && npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "test:unit": "npm run test:unit --workspaces --if-present",
+    "test:int": "npm run test:int --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.77.0"
   }
 }

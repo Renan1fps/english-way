@@ -1,0 +1,6 @@
+# .gitignore entries are already skipped by Prettier.
+# Hand-written docs, design references and agent skills keep their original layout.
+CLAUDE.md
+DESIGN.md
+docs/
+.claude/

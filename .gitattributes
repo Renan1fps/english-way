@@ -1,0 +1,2 @@
+# LF everywhere, so Prettier's endOfLine check passes even with core.autocrlf=true.
+* text=auto eol=lf
