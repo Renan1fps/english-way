@@ -1,0 +1,23 @@
+{
+  "name": "english-way",
+  "version": "1.0.0",
+  "description": "",
+  "keywords": [
+    "english"
+  ],
+  "homepage": "https://github.com/Renan1fps/english-way#readme",
+  "bugs": {
+    "url": "https://github.com/Renan1fps/english-way/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Renan1fps/english-way.git"
+  },
+  "license": "ISC",
+  "author": "@renan1fps",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "test": "npm run test"
+  }
+}
