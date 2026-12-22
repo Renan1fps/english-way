@@ -821,6 +821,215 @@
           "teacher"
         ]
       }
+    },
+    "/teacher/policy": {
+      "get": {
+        "operationId": "PoliciesController_readDefault",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DefaultPolicyDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          },
+          "403": {
+            "description": "NOT_A_TEACHER"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "teacher"
+        ]
+      },
+      "put": {
+        "operationId": "PoliciesController_saveDefault",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PolicyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DefaultPolicyDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED, POLICY_INVALID"
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          },
+          "403": {
+            "description": "NOT_A_TEACHER"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "teacher"
+        ]
+      }
+    },
+    "/teacher/students/{id}/policy": {
+      "get": {
+        "operationId": "PoliciesController_readForStudent",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentPolicyDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          },
+          "403": {
+            "description": "NOT_A_TEACHER"
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "teacher"
+        ]
+      },
+      "put": {
+        "operationId": "PoliciesController_saveOverride",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PolicyOverrideDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Replaces the whole override",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentPolicyDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED, POLICY_INVALID"
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          },
+          "403": {
+            "description": "NOT_A_TEACHER"
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "teacher"
+        ]
+      },
+      "delete": {
+        "operationId": "PoliciesController_removeOverride",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          },
+          "403": {
+            "description": "NOT_A_TEACHER"
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "teacher"
+        ]
+      }
     }
   },
   "info": {
@@ -1283,6 +1492,152 @@
           "cefrLevel",
           "assessedOn",
           "note"
+        ]
+      },
+      "DefaultPolicyDto": {
+        "type": "object",
+        "properties": {
+          "cancellationNoticeHours": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 168
+          },
+          "lateCancelCountsAsGiven": {
+            "type": "boolean"
+          },
+          "makeupsPerMonth": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 31
+          },
+          "makeupExpiryDays": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 365
+          },
+          "packCreditExpiryDays": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 730,
+            "description": "null: pack credits never expire"
+          },
+          "isConfigured": {
+            "type": "boolean",
+            "description": "false: the teacher has not saved a policy yet"
+          },
+          "explanations": {
+            "description": "Consequences of the policy, in Portuguese",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "cancellationNoticeHours",
+          "lateCancelCountsAsGiven",
+          "makeupsPerMonth",
+          "makeupExpiryDays",
+          "packCreditExpiryDays",
+          "isConfigured",
+          "explanations"
+        ]
+      },
+      "PolicyDto": {
+        "type": "object",
+        "properties": {
+          "cancellationNoticeHours": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 168
+          },
+          "lateCancelCountsAsGiven": {
+            "type": "boolean"
+          },
+          "makeupsPerMonth": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 31
+          },
+          "makeupExpiryDays": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 365
+          },
+          "packCreditExpiryDays": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 730,
+            "description": "null: pack credits never expire"
+          }
+        },
+        "required": [
+          "cancellationNoticeHours",
+          "lateCancelCountsAsGiven",
+          "makeupsPerMonth",
+          "makeupExpiryDays",
+          "packCreditExpiryDays"
+        ]
+      },
+      "PolicyOverrideDto": {
+        "type": "object",
+        "properties": {
+          "cancellationNoticeHours": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 168
+          },
+          "lateCancelCountsAsGiven": {
+            "type": "boolean"
+          },
+          "makeupsPerMonth": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 31
+          },
+          "makeupExpiryDays": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 365
+          },
+          "packCreditExpiryDays": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 730,
+            "description": "null: pack credits never expire"
+          }
+        }
+      },
+      "StudentPolicyDto": {
+        "type": "object",
+        "properties": {
+          "override": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PolicyOverrideDto"
+              }
+            ]
+          },
+          "effective": {
+            "$ref": "#/components/schemas/PolicyDto"
+          },
+          "explanations": {
+            "description": "Consequences of the effective policy",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "override",
+          "effective",
+          "explanations"
         ]
       }
     }

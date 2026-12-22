@@ -8,6 +8,7 @@ import { JobsModule } from './common/jobs';
 import { LoggingModule } from './common/logging/logging.module';
 import { DatabaseModule } from './database/database.module';
 import { AuthModule } from './modules/auth';
+import { PoliciesModule } from './modules/policies';
 import { StudentsModule } from './modules/students';
 import { TeachersModule } from './modules/teachers';
 
@@ -24,6 +25,7 @@ import { TeachersModule } from './modules/teachers';
     JobsModule,
     TeachersModule,
     StudentsModule,
+    PoliciesModule,
   ],
 })
 export class AppModule {}

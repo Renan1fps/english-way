@@ -1,10 +1,11 @@
-import { Column, DataSource, Entity, Repository } from 'typeorm';
+import { Column, DataSource, Entity, Repository, Unique } from 'typeorm';
 import { BaseEntity, runInTransaction } from '../../src/common/db';
 import { TenantRepository } from '../../src/common/tenant';
 import { buildDataSourceOptions } from '../../src/database/data-source';
 import { truncateAll } from '../utils';
 
 @Entity('tenant_notes')
+@Unique(['teacherId', 'title'])
 class TenantNote extends BaseEntity {
   @Column('uuid')
   teacherId!: string;
@@ -34,7 +35,8 @@ describe('TenantRepository', () => {
         teacher_id uuid NOT NULL,
         title text NOT NULL,
         created_at timestamptz NOT NULL DEFAULT now(),
-        updated_at timestamptz NOT NULL DEFAULT now()
+        updated_at timestamptz NOT NULL DEFAULT now(),
+        UNIQUE (teacher_id, title)
       )
     `);
     rows = dataSource.getRepository(TenantNote);
@@ -95,6 +97,13 @@ describe('TenantRepository', () => {
     await expect(rows.count()).resolves.toBe(2);
   });
 
+  test('Deve inserir e depois sobrescrever a própria linha pela chave única', async () => {
+    await notes.upsert(TEACHER, { title: 'foreign' }, ['title']);
+    await notes.upsert(TEACHER, { title: 'foreign' }, ['title']);
+    expect(titles(await notes.find(TEACHER))).toEqual(['foreign', 'own']);
+    await expect(rows.findOneBy({ id: foreign.id })).resolves.toEqual(foreign);
+  });
+
   test('Deve apagar a própria linha', async () => {
     await notes.delete(TEACHER, own.id);
     await expect(rows.findOneBy({ id: own.id })).resolves.toBeNull();
@@ -138,6 +147,7 @@ describe('TenantRepository', () => {
     ['findOneOrFail', () => notes.findOneOrFail(undefined as unknown as string, own.id)],
     ['save', () => notes.save('', { title: 'orphan' })],
     ['delete', () => notes.delete('', own.id)],
+    ['upsert', () => notes.upsert('', { title: 'orphan' }, ['title'])],
     ['qb', async () => notes.qb('', 'note')],
   ])('Não deve executar %s sem um teacherId', async (_method, call) => {
     await expect(call()).rejects.toThrow('requires a teacherId');

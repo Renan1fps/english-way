@@ -6,6 +6,7 @@ import type {
   Repository,
   SelectQueryBuilder,
 } from 'typeorm';
+import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
 import { ProblemException } from '../errors';
 import { lockTenantCondition } from './tenant-query-builder';
 
@@ -50,6 +51,17 @@ export class TenantRepository<T extends TenantOwned> {
     if (owned.teacherId && owned.teacherId !== teacherId) throw notFound();
     if (owned.id !== undefined) await this.assertNotOwnedByOthers(teacherId, owned.id);
     return this.repository.save(Object.assign(owned, { teacherId }));
+  }
+
+  /** Inserts, or overwrites the teacher's row that has the same `uniqueBy` values. */
+  async upsert(
+    teacherId: string,
+    entity: QueryDeepPartialEntity<T>,
+    uniqueBy: (keyof T & string)[],
+  ): Promise<void> {
+    assertTeacherId(teacherId);
+    // The teacher is always in the conflict target, so another teacher's row never matches.
+    await this.repository.upsert({ ...entity, teacherId }, ['teacherId', ...uniqueBy]);
   }
 
   async delete(teacherId: string, id: string): Promise<void> {
