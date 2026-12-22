@@ -4168,6 +4168,115 @@
           "teacher"
         ]
       }
+    },
+    "/teacher/subscription": {
+      "get": {
+        "operationId": "SubscriptionsController_read",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          },
+          "403": {
+            "description": "NOT_A_TEACHER"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "teacher"
+        ]
+      }
+    },
+    "/teacher/subscription/checkout": {
+      "post": {
+        "operationId": "SubscriptionsController_checkout",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCheckoutDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED"
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          },
+          "403": {
+            "description": "NOT_A_TEACHER"
+          },
+          "422": {
+            "description": "PLAN_NOT_FOUND"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "teacher"
+        ]
+      }
+    },
+    "/webhooks/subscriptions/{gateway}": {
+      "post": {
+        "operationId": "SubscriptionWebhooksController_receive",
+        "parameters": [
+          {
+            "name": "gateway",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Accepted; applied asynchronously"
+          },
+          "401": {
+            "description": "INVALID_SIGNATURE"
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          }
+        },
+        "tags": [
+          "webhooks"
+        ]
+      }
     }
   },
   "info": {
@@ -7074,6 +7183,101 @@
         "required": [
           "text",
           "whatsappUrl"
+        ]
+      },
+      "SubscriptionPlanDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "mensal"
+          },
+          "priceCents": {
+            "type": "number",
+            "description": "BRL cents"
+          },
+          "interval": {
+            "type": "string",
+            "enum": [
+              "month",
+              "year"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "priceCents",
+          "interval"
+        ]
+      },
+      "SubscriptionDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "trialing",
+              "active",
+              "past_due",
+              "canceled"
+            ]
+          },
+          "plan": {
+            "type": "string",
+            "nullable": true,
+            "description": "Null until the first subscription"
+          },
+          "trialEndsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "daysLeftInTrial": {
+            "type": "number",
+            "description": "Zero once the status is no longer `trialing`"
+          },
+          "currentPeriodEnd": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "plans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubscriptionPlanDto"
+            }
+          }
+        },
+        "required": [
+          "status",
+          "plan",
+          "trialEndsAt",
+          "daysLeftInTrial",
+          "currentPeriodEnd",
+          "plans"
+        ]
+      },
+      "CreateCheckoutDto": {
+        "type": "object",
+        "properties": {
+          "planId": {
+            "type": "string",
+            "example": "mensal"
+          }
+        },
+        "required": [
+          "planId"
+        ]
+      },
+      "CheckoutDto": {
+        "type": "object",
+        "properties": {
+          "checkoutUrl": {
+            "type": "string",
+            "description": "Where to pay, at the provider of TeacherHub's own account"
+          }
+        },
+        "required": [
+          "checkoutUrl"
         ]
       }
     }

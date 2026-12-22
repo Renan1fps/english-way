@@ -25,6 +25,7 @@ import { CancelAtGatewayJob } from './jobs/cancel-at-gateway.job';
 import { ProcessEventJob } from './jobs/process-event.job';
 import { PaymentAccountsController } from './payment-accounts.controller';
 import { PaymentAccountsService } from './payment-accounts.service';
+import { PaymentEventInbox } from './payment-event-inbox';
 import { PaymentEventProcessor } from './payment-event-processor';
 import { PlatformCollection } from './platform-collection';
 import { CreateAtGatewayJob } from './jobs/create-at-gateway.job';
@@ -69,10 +70,11 @@ import { WebhooksService } from './webhooks.service';
     PaymentGatewayRegistry,
     PaymentAccountsService,
     WebhooksService,
+    PaymentEventInbox,
     PaymentEventProcessor,
     ProcessEventJob,
     CancelAtGatewayJob,
   ],
-  exports: [ChargesService, ChargeHooks],
+  exports: [ChargesService, ChargeHooks, PaymentEventInbox],
 })
 export class BillingModule {}

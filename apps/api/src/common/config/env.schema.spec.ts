@@ -47,3 +47,29 @@ test.each([
 ])('Não deve aceitar %s com o valor inválido "%s"', (name, value) => {
   expect(() => validateEnv({ ...validEnv, [name]: value })).toThrow(name);
 });
+
+test('Deve usar o plano mensal e 7 dias de carência quando não configurados', () => {
+  const env = validateEnv({ ...validEnv, SUBSCRIPTION_PLANS: '' });
+  expect(env.SUBSCRIPTION_PLANS).toEqual([{ id: 'mensal', priceCents: 4990, interval: 'month' }]);
+  expect(env.SUBSCRIPTION_GRACE_DAYS).toBe(7);
+});
+
+test('Deve ler os planos de SUBSCRIPTION_PLANS', () => {
+  const plans = [{ id: 'anual', priceCents: 49900, interval: 'year' }];
+  const env = validateEnv({ ...validEnv, SUBSCRIPTION_PLANS: JSON.stringify(plans) });
+  expect(env.SUBSCRIPTION_PLANS).toEqual(plans);
+});
+
+test.each([
+  'não é json',
+  '{}',
+  '[]',
+  '[{"id":"a","priceCents":0,"interval":"month"}]',
+  '[{"id":"a","priceCents":10.5,"interval":"month"}]',
+  '[{"id":"a","priceCents":10,"interval":"week"}]',
+  '[{"id":"a","priceCents":10,"interval":"month"},{"id":"a","priceCents":20,"interval":"year"}]',
+])('Não deve aceitar SUBSCRIPTION_PLANS %s', (value) => {
+  expect(() => validateEnv({ ...validEnv, SUBSCRIPTION_PLANS: value })).toThrow(
+    'SUBSCRIPTION_PLANS',
+  );
+});

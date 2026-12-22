@@ -18,6 +18,7 @@ import { RemindersModule } from './modules/reminders';
 import { SchedulingModule } from './modules/scheduling';
 import { ContractsModule } from './modules/contracts';
 import { StudentsModule } from './modules/students';
+import { SubscriptionsModule } from './modules/subscriptions';
 import { TeachersModule } from './modules/teachers';
 
 @Module({
@@ -42,6 +43,7 @@ import { TeachersModule } from './modules/teachers';
     CalendarModule,
     BillingModule,
     RemindersModule,
+    SubscriptionsModule,
   ],
 })
 export class AppModule {}

@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { Env } from './env.schema';
+import type { Env, SubscriptionPlan } from './env.schema';
 
 export type GoogleCredentials = { clientId: string; clientSecret: string; redirectUri: string };
 
@@ -87,6 +87,18 @@ export class AppConfig {
 
   get trialDays(): number {
     return this.get('TRIAL_DAYS');
+  }
+
+  get subscriptionPlans(): SubscriptionPlan[] {
+    return this.get('SUBSCRIPTION_PLANS');
+  }
+
+  get subscriptionGraceDays(): number {
+    return this.get('SUBSCRIPTION_GRACE_DAYS');
+  }
+
+  get fakePlatformGatewaySecret(): string | undefined {
+    return this.get('FAKE_PLATFORM_GATEWAY_SECRET');
   }
 
   get chargeGraceDays(): number {

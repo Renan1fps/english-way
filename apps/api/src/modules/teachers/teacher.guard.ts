@@ -1,7 +1,10 @@
 import { CanActivate, ExecutionContext, HttpStatus, Injectable } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import type { Request, Response } from 'express';
 import { ProblemException } from '../../common/errors';
 import type { TeacherRequest } from './current-teacher.decorator';
-import { TeacherAccess } from './teacher-access';
+import type { TeacherProfileDto } from './dto/teacher-profile.dto';
+import { SKIP_ACCESS_POLICY, TeacherAccess } from './teacher-access';
 import { TeachersService } from './teachers.service';
 
 /** Runs after the global session guard. Modules that use it must import TeachersModule. */
@@ -10,6 +13,7 @@ export class TeacherGuard implements CanActivate {
   constructor(
     private readonly teachers: TeachersService,
     private readonly access: TeacherAccess,
+    private readonly reflector: Reflector,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -19,8 +23,18 @@ export class TeacherGuard implements CanActivate {
     if (!userId || !teacher) {
       throw new ProblemException(HttpStatus.FORBIDDEN, 'NOT_A_TEACHER', 'Teachers only');
     }
-    await this.access.assertAccess(teacher);
+    await this.applyAccessPolicy(context, teacher);
     request.teacher = { teacherId: teacher.id, userId, timezone: teacher.timezone };
     return true;
+  }
+
+  private async applyAccessPolicy(context: ExecutionContext, teacher: TeacherProfileDto) {
+    const targets = [context.getHandler(), context.getClass()];
+    if (this.reflector.getAllAndOverride<boolean>(SKIP_ACCESS_POLICY, targets)) return;
+    const http = context.switchToHttp();
+    const { method } = http.getRequest<Request>();
+    const response = http.getResponse<Response>();
+    const setHeader = (name: string, value: string) => void response.setHeader(name, value);
+    await this.access.assertAccess(teacher, { method, setHeader });
   }
 }

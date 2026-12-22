@@ -1,16 +1,19 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { EntityManager, Repository } from 'typeorm';
+import { EntityManager, LessThan, Repository } from 'typeorm';
 import { Clock } from '../../common/clock';
 import { AppConfig } from '../../common/config';
 import { ProblemException } from '../../common/errors';
 import type { TeacherProfileDto } from './dto/teacher-profile.dto';
 import type { UpdateTeacherProfileDto } from './dto/update-teacher-profile.dto';
 import { Teacher } from './entities/teacher.entity';
+import type { SubscriptionStatus } from './entities/teacher.entity';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export type NewTeacher = { userId: string; displayName: string };
+
+export type TeacherSubscriptionState = Pick<Teacher, 'subscriptionStatus' | 'trialEndsAt'>;
 
 function toProfile(teacher: Teacher): TeacherProfileDto {
   const { id, displayName, phone, timezone, subscriptionStatus, trialEndsAt } = teacher;
@@ -59,6 +62,36 @@ export class TeachersService {
 
   async enablePlatformPayments(teacherId: string, tx: EntityManager): Promise<void> {
     await tx.getRepository(Teacher).update({ id: teacherId }, { platformPaymentsEnabled: true });
+  }
+
+  /** Teachers whose trial ended before `instant`, and all who are past due. */
+  async findIdsDueForSubscriptionReview(instant: Date): Promise<string[]> {
+    const due = await this.teachers.find({
+      select: { id: true },
+      where: [
+        { subscriptionStatus: 'trialing', trialEndsAt: LessThan(instant) },
+        { subscriptionStatus: 'past_due' },
+      ],
+    });
+    return due.map((teacher) => teacher.id);
+  }
+
+  /** Holds the teacher's row until commit, so that changes of status happen one at a time. */
+  async lockSubscriptionState(
+    teacherId: string,
+    tx: EntityManager,
+  ): Promise<TeacherSubscriptionState | null> {
+    if (!teacherId) return null;
+    const lock = { mode: 'for_no_key_update' as const };
+    return tx.getRepository(Teacher).findOne({ where: { id: teacherId }, lock });
+  }
+
+  async setSubscriptionStatus(
+    teacherId: string,
+    subscriptionStatus: SubscriptionStatus,
+    tx: EntityManager,
+  ): Promise<void> {
+    await tx.getRepository(Teacher).update({ id: teacherId }, { subscriptionStatus });
   }
 
   async updateProfile(

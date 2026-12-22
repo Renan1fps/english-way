@@ -7,6 +7,7 @@ import { ChargesService } from './charges.service';
 import { OPEN_CHARGE_STATUSES } from './domain/charge-status';
 import { Charge } from './entities/charge.entity';
 import { PaymentEvent } from './entities/payment-event.entity';
+import type { PaymentEventPayload } from './entities/payment-event.entity';
 
 const UNKNOWN_CHARGE = 'UNKNOWN_CHARGE';
 
@@ -24,7 +25,8 @@ export class PaymentEventProcessor {
   async process(eventId: string): Promise<void> {
     const event = await this.events.findOneBy({ id: eventId });
     if (!event || event.processedAt) return;
-    const { gateway, payload } = event;
+    const { gateway } = event;
+    const payload = event.payload as PaymentEventPayload;
     const gatewayChargeId = payload.externalChargeId;
     const charge = await this.charges.findOneBy({ gateway, gatewayChargeId });
     if (charge) await this.apply(event, charge);
@@ -33,7 +35,8 @@ export class PaymentEventProcessor {
     await this.events.update({ id: eventId }, { processedAt: this.clock.now(), error });
   }
 
-  private async apply({ gateway, payload }: PaymentEvent, charge: Charge): Promise<void> {
+  private async apply({ gateway, ...event }: PaymentEvent, charge: Charge): Promise<void> {
+    const payload = event.payload as PaymentEventPayload;
     const chargeId = charge.id;
     if (payload.type === 'paid') {
       const occurredAt = new Date(payload.occurredAt);

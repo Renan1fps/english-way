@@ -4,6 +4,9 @@ const ENCRYPTION_KEY_BYTES = 32;
 const SESSION_SECRET_MIN_LENGTH = 32;
 const DEFAULT_PORT = 3000;
 const DEFAULT_TRIAL_DAYS = 14;
+const DEFAULT_SUBSCRIPTION_GRACE_DAYS = 7;
+// Pricing is still an open product question (PRD): override with SUBSCRIPTION_PLANS.
+const DEFAULT_PLANS: SubscriptionPlan[] = [{ id: 'mensal', priceCents: 4990, interval: 'month' }];
 
 const postgresUrl = z.url({ protocol: /^postgres(ql)?$/ });
 const httpUrl = z.url({ protocol: /^https?$/ });
@@ -11,6 +14,35 @@ const optionalText = z
   .string()
   .optional()
   .transform((value) => value || undefined);
+
+export const PLAN_INTERVALS = ['month', 'year'] as const;
+
+const subscriptionPlan = z.object({
+  id: z.string().min(1),
+  priceCents: z.number().int().positive(),
+  interval: z.enum(PLAN_INTERVALS),
+});
+
+export type SubscriptionPlan = z.infer<typeof subscriptionPlan>;
+
+const subscriptionPlans = optionalText
+  .transform((value, context): unknown => {
+    if (!value) return DEFAULT_PLANS;
+    try {
+      return JSON.parse(value);
+    } catch {
+      context.addIssue({ code: 'custom', message: 'Must be valid JSON' });
+      return z.NEVER;
+    }
+  })
+  .pipe(
+    z
+      .array(subscriptionPlan)
+      .min(1)
+      .refine((plans) => new Set(plans.map((plan) => plan.id)).size === plans.length, {
+        message: 'Plan ids must be unique',
+      }),
+  );
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -34,6 +66,11 @@ const envSchema = z.object({
   GOOGLE_CLIENT_SECRET: optionalText,
   GOOGLE_REDIRECT_URI: optionalText.pipe(httpUrl.optional()),
   TRIAL_DAYS: z.coerce.number().int().positive().default(DEFAULT_TRIAL_DAYS),
+  SUBSCRIPTION_PLANS: subscriptionPlans,
+  // Days a teacher keeps writing after the trial or the paid period ends.
+  SUBSCRIPTION_GRACE_DAYS: z.coerce.number().int().min(0).default(DEFAULT_SUBSCRIPTION_GRACE_DAYS),
+  // Signs the fake webhooks of the platform's own provider account, apart from the teachers' ones.
+  FAKE_PLATFORM_GATEWAY_SECRET: optionalText,
   // Days after the due date before an unpaid charge is marked overdue.
   CHARGE_GRACE_DAYS: z.coerce.number().int().min(0).default(0),
   // Global kill switch: while off, every new charge is collected offline.

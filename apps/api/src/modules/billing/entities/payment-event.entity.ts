@@ -2,7 +2,7 @@ import { Column, Entity, Unique } from 'typeorm';
 import { BaseEntity } from '../../../common/db';
 import type { GatewayEvent } from '../payment-gateway.port';
 
-/** The parsed event, not the provider's body, which may carry the payer's data. */
+/** A charge event, parsed: not the provider's body, which may carry the payer's data. */
 export type PaymentEventPayload = Pick<GatewayEvent, 'externalChargeId' | 'type'> & {
   occurredAt: string;
 };
@@ -18,7 +18,7 @@ export class PaymentEvent extends BaseEntity {
   externalEventId!: string;
 
   @Column({ type: 'jsonb' })
-  payload!: PaymentEventPayload;
+  payload!: object;
 
   @Column({ type: 'timestamptz', nullable: true })
   processedAt!: Date | null;
