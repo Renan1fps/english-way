@@ -82,6 +82,10 @@ export class AppConfig {
     return this.get('TRIAL_DAYS');
   }
 
+  get chargeGraceDays(): number {
+    return this.get('CHARGE_GRACE_DAYS');
+  }
+
   get logLevel(): Env['LOG_LEVEL'] {
     return this.get('LOG_LEVEL');
   }

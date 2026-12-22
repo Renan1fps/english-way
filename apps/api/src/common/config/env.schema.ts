@@ -31,6 +31,8 @@ const envSchema = z.object({
   GOOGLE_CLIENT_SECRET: optionalText,
   GOOGLE_REDIRECT_URI: optionalText.pipe(httpUrl.optional()),
   TRIAL_DAYS: z.coerce.number().int().positive().default(DEFAULT_TRIAL_DAYS),
+  // Days after the due date before an unpaid charge is marked overdue.
+  CHARGE_GRACE_DAYS: z.coerce.number().int().min(0).default(0),
   // S3-compatible storage (MinIO locally, R2 in production). File uploads stay off until the
   // region, bucket and both keys are set. Leave the endpoint empty for AWS S3.
   S3_ENDPOINT: optionalText.pipe(httpUrl.optional()),

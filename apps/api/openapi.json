@@ -3269,6 +3269,389 @@
           "student"
         ]
       }
+    },
+    "/teacher/charges": {
+      "get": {
+        "operationId": "ChargesController_list",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "paid",
+                "overdue",
+                "canceled"
+              ]
+            }
+          },
+          {
+            "name": "studentId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Earliest due date",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "Latest due date, included",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChargeListDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED"
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          },
+          "403": {
+            "description": "NOT_A_TEACHER"
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "teacher"
+        ]
+      },
+      "post": {
+        "operationId": "ChargesController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateChargeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChargeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED"
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          },
+          "403": {
+            "description": "NOT_A_TEACHER"
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "teacher"
+        ]
+      }
+    },
+    "/teacher/charges/{id}/mark-paid": {
+      "post": {
+        "operationId": "ChargesController_markPaid",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkPaidDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChargeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED"
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          },
+          "403": {
+            "description": "NOT_A_TEACHER"
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          },
+          "409": {
+            "description": "CHARGE_ALREADY_PAID, CHARGE_CANCELED"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "teacher"
+        ]
+      }
+    },
+    "/teacher/charges/{id}/cancel": {
+      "post": {
+        "operationId": "ChargesController_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChargeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED"
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          },
+          "403": {
+            "description": "NOT_A_TEACHER"
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          },
+          "409": {
+            "description": "CHARGE_ALREADY_PAID, CHARGE_CANCELED"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "teacher"
+        ]
+      }
+    },
+    "/teacher/students/{id}/billing": {
+      "get": {
+        "operationId": "ChargesController_billing",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentBillingDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED"
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          },
+          "403": {
+            "description": "NOT_A_TEACHER"
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "teacher"
+        ]
+      }
+    },
+    "/teacher/contracts/{id}/packs": {
+      "post": {
+        "operationId": "ChargesController_sellPack",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchasePackDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PackPurchaseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED"
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          },
+          "403": {
+            "description": "NOT_A_TEACHER"
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          },
+          "409": {
+            "description": "CONTRACT_NOT_ACTIVE, PACK_ALREADY_CHARGED"
+          },
+          "422": {
+            "description": "CONTRACT_NOT_PACK"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "teacher"
+        ]
+      }
+    },
+    "/student/enrollments/{sid}/charges": {
+      "get": {
+        "operationId": "StudentChargesController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Latest due date first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StudentChargeDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "student"
+        ]
+      }
     }
   },
   "info": {
@@ -5646,6 +6029,351 @@
           "openMakeups",
           "amountDueCents",
           "lastLessonSummary"
+        ]
+      },
+      "ChargeDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amountCents": {
+            "type": "number",
+            "description": "BRL cents"
+          },
+          "dueOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "description": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "paid",
+              "overdue",
+              "canceled"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "monthly",
+              "pack",
+              "per_lesson",
+              "one_off"
+            ]
+          },
+          "paidAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "paymentUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "pixCopyPaste": {
+            "type": "string",
+            "nullable": true
+          },
+          "studentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "studentName": {
+            "type": "string"
+          },
+          "contractId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "collectionMode": {
+            "type": "string",
+            "enum": [
+              "platform",
+              "offline"
+            ]
+          },
+          "paidVia": {
+            "type": "string",
+            "enum": [
+              "platform",
+              "offline"
+            ],
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "amountCents",
+          "dueOn",
+          "periodStart",
+          "periodEnd",
+          "description",
+          "status",
+          "kind",
+          "paidAt",
+          "paymentUrl",
+          "pixCopyPaste",
+          "studentId",
+          "studentName",
+          "contractId",
+          "collectionMode",
+          "paidVia",
+          "createdAt"
+        ]
+      },
+      "ChargeTotalsDto": {
+        "type": "object",
+        "properties": {
+          "pendingCents": {
+            "type": "number"
+          },
+          "overdueCents": {
+            "type": "number"
+          },
+          "paidThisMonthCents": {
+            "type": "number",
+            "description": "Paid in the current month, in the teacher's timezone"
+          }
+        },
+        "required": [
+          "pendingCents",
+          "overdueCents",
+          "paidThisMonthCents"
+        ]
+      },
+      "ChargeListDto": {
+        "type": "object",
+        "properties": {
+          "charges": {
+            "description": "Latest due date first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChargeDto"
+            }
+          },
+          "totals": {
+            "description": "Narrowed by studentId only",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ChargeTotalsDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "charges",
+          "totals"
+        ]
+      },
+      "CreateChargeDto": {
+        "type": "object",
+        "properties": {
+          "studentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amountCents": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 100000000,
+            "description": "BRL cents"
+          },
+          "dueOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "collectionMode": {
+            "type": "string",
+            "enum": [
+              "platform",
+              "offline"
+            ],
+            "default": "offline"
+          }
+        },
+        "required": [
+          "studentId",
+          "amountCents",
+          "dueOn",
+          "description"
+        ]
+      },
+      "MarkPaidDto": {
+        "type": "object",
+        "properties": {
+          "paidAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Defaults to now"
+          }
+        }
+      },
+      "StudentBillingDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "em_dia",
+              "pendente",
+              "atrasado"
+            ]
+          },
+          "openCents": {
+            "type": "number",
+            "description": "Pending and overdue, in BRL cents"
+          },
+          "lastPaidAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "charges": {
+            "description": "The last 6, latest due date first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChargeDto"
+            }
+          }
+        },
+        "required": [
+          "status",
+          "openCents",
+          "lastPaidAt",
+          "charges"
+        ]
+      },
+      "PurchasePackDto": {
+        "type": "object",
+        "properties": {
+          "purchasedOn": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "purchasedOn"
+        ]
+      },
+      "PackPurchaseDto": {
+        "type": "object",
+        "properties": {
+          "charge": {
+            "nullable": true,
+            "description": "Null for a free pack",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ChargeDto"
+              }
+            ]
+          },
+          "credits": {
+            "$ref": "#/components/schemas/CreditEntryDto"
+          }
+        },
+        "required": [
+          "charge",
+          "credits"
+        ]
+      },
+      "StudentChargeDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amountCents": {
+            "type": "number",
+            "description": "BRL cents"
+          },
+          "dueOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "description": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "paid",
+              "overdue",
+              "canceled"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "monthly",
+              "pack",
+              "per_lesson",
+              "one_off"
+            ]
+          },
+          "paidAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "paymentUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "pixCopyPaste": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "amountCents",
+          "dueOn",
+          "periodStart",
+          "periodEnd",
+          "description",
+          "status",
+          "kind",
+          "paidAt",
+          "paymentUrl",
+          "pixCopyPaste"
         ]
       }
     }

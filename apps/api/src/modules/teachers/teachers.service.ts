@@ -51,6 +51,12 @@ export class TeachersService {
     return timezone;
   }
 
+  /** Whether the teacher's charges may be collected through the platform. */
+  async hasPlatformPayments(teacherId: string): Promise<boolean> {
+    if (!teacherId) return false;
+    return this.teachers.existsBy({ id: teacherId, platformPaymentsEnabled: true });
+  }
+
   async updateProfile(
     teacherId: string,
     changes: UpdateTeacherProfileDto,

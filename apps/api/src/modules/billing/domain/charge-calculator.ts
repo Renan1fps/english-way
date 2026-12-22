@@ -3,13 +3,12 @@
  * teacher's timezone: callers convert instants before calling, so no zone appears in the rules.
  */
 import { DateTime } from 'luxon';
+import { isDateInRanges } from '../../scheduling';
+import type { DateRange } from '../../scheduling';
 
 export type YearMonth = `${number}-${string}`; // 'YYYY-MM'
 
-export interface DateRange {
-  from: string;
-  until: string; // inclusive
-}
+export type { DateRange };
 
 export interface MonthlyContract {
   id: string;
@@ -159,11 +158,6 @@ function isFullyPaused({ from, until }: DateRange, pauses: DateRange[]): boolean
     if (!isDateInRanges(day, pauses)) return false;
   }
   return true;
-}
-
-// TODO: import this from scheduling/index.ts once the recurrence domain (task_12) is integrated.
-function isDateInRanges(localDate: string, ranges: DateRange[]): boolean {
-  return ranges.some(({ from, until }) => from <= localDate && localDate <= until);
 }
 
 function integerCents(amount: number): number {

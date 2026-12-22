@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { DataSource, EntityManager, IsNull, MoreThanOrEqual, Not } from 'typeorm';
+import { DataSource, EntityManager, In, IsNull, MoreThanOrEqual, Not } from 'typeorm';
 import { Clock } from '../../common/clock';
 import { TenantRepository } from '../../common/tenant';
 import { toContractSummary, toPauseDto } from './contract.mapper';
@@ -58,6 +58,22 @@ export class ContractsService {
       ],
     });
     return found.map(({ id, teacherId }) => ({ id, teacherId }));
+  }
+
+  /**
+   * Across all teachers, for background work only: monthly and per-lesson contracts that are
+   * active, or that ended on or after `endedSince` and may still owe a charge.
+   */
+  async listBillable(endedSince: string): Promise<ContractSummary[]> {
+    const type = In(['monthly', 'per_lesson']);
+    const found = await this.dataSource.getRepository(Contract).find({
+      where: [
+        { type, status: 'active' },
+        { type, status: 'ended', endsOn: MoreThanOrEqual(endedSince) },
+      ],
+      order: { createdAt: 'ASC' },
+    });
+    return found.map(toContractSummary);
   }
 
   /** Across all teachers, for background work that only holds a contract id. */

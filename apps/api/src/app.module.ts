@@ -10,6 +10,7 @@ import { StorageModule } from './common/storage';
 import { DatabaseModule } from './database/database.module';
 import { AuthModule } from './modules/auth';
 import { LessonLogsModule } from './modules/lesson-logs';
+import { BillingModule } from './modules/billing';
 import { MaterialsModule } from './modules/materials';
 import { PoliciesModule } from './modules/policies';
 import { SchedulingModule } from './modules/scheduling';
@@ -36,6 +37,7 @@ import { TeachersModule } from './modules/teachers';
     MaterialsModule,
     SchedulingModule,
     LessonLogsModule,
+    BillingModule,
   ],
 })
 export class AppModule {}

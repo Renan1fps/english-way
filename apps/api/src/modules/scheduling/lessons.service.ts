@@ -135,6 +135,20 @@ export class LessonsService {
     return query.getCount();
   }
 
+  /** The lessons of a contract that are charged: completed, or counted as given. */
+  async listCountedAsGiven(
+    teacherId: string,
+    { contractId, from, to }: LessonPeriod & { contractId: string },
+  ): Promise<{ id: string; startsAt: Date }[]> {
+    const lessons = await this.lessons(this.dataSource.manager)
+      .qb(teacherId, 'lesson')
+      .andWhere('lesson.contractId = :contractId', { contractId })
+      .andWhere('lesson.startsAt >= :from AND lesson.startsAt < :to', { from, to })
+      .andWhere(`lesson.status = 'completed' OR lesson.countsAsGiven`)
+      .getMany();
+    return lessons.map(({ id, startsAt }) => ({ id, startsAt }));
+  }
+
   /** Availability is not enforced here: whoever books for a student checks it first. */
   async createLesson(
     teacherId: string,
