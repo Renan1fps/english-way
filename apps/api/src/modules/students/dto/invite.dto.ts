@@ -20,6 +20,9 @@ export class InviteDto {
 
   @ApiProperty({ format: 'uri' })
   whatsappUrl!: string;
+
+  @ApiProperty({ description: 'Google sign-in is configured' })
+  googleEnabled!: boolean;
 }
 
 export class InvitePreviewDto {
@@ -34,4 +37,7 @@ export class InvitePreviewDto {
 
   @ApiProperty({ description: 'A user with the student email already exists' })
   hasAccount!: boolean;
+
+  @ApiProperty({ description: 'Google sign-in is configured' })
+  googleEnabled!: boolean;
 }

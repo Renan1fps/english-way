@@ -30,7 +30,7 @@ function Phone() {
           <p aria-hidden="true" className="flex gap-3">
             <MockButton variant="inverse">Entrar</MockButton>
             <MockButton variant="ghost" className="border border-white text-white">
-              Remarcar
+              Cancelar aula
             </MockButton>
           </p>
         </div>

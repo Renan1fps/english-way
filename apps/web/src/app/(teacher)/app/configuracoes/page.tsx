@@ -33,7 +33,7 @@ const SECTIONS = [
     title: 'Google Agenda',
     summary: 'Suas aulas na sua agenda',
   },
-  { href: '/app/assinatura', title: 'Assinatura', summary: 'Seu plano na TeacherHub' },
+  { href: '/app/assinatura', title: 'Assinatura', summary: 'Seu plano no TeacherHub' },
 ];
 
 // The list is made on the server, so the browser renders the same options.

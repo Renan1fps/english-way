@@ -5,8 +5,10 @@ import { apiResult } from '@/test/api';
 import { renderWithQuery } from '@/test/render';
 import { LessonsPanel } from './lessons-panel';
 
-const mocks = vi.hoisted(() => ({ GET: vi.fn(), POST: vi.fn(), toast: vi.fn() }));
-vi.mock('@/lib/api/client', () => ({ api: { GET: mocks.GET, POST: mocks.POST } }));
+const mocks = vi.hoisted(() => ({ GET: vi.fn(), POST: vi.fn(), DELETE: vi.fn(), toast: vi.fn() }));
+vi.mock('@/lib/api/client', () => ({
+  api: { GET: mocks.GET, POST: mocks.POST, DELETE: mocks.DELETE },
+}));
 vi.mock('sonner', () => ({ toast: { success: mocks.toast } }));
 
 const TIMELINE = {
@@ -40,5 +42,22 @@ test('Deve mostrar a linha do tempo com o resumo e conceder uma reposição', as
   expect(mocks.POST).toHaveBeenCalledWith('/teacher/students/{id}/makeups', {
     params: { path: { id: 's1' } },
     body: { expiresAt: '2099-03-11T02:59:00.000Z' },
+  });
+});
+
+test('Deve remover uma reposição concedida por engano, depois de confirmar', async () => {
+  const makeup = { id: 'm1', expiresAt: '2099-03-01T02:59:00Z', sourceLessonStartsAt: null };
+  mocks.GET.mockImplementation((path: string) =>
+    Promise.resolve(apiResult(path.endsWith('timeline') ? TIMELINE : [makeup])),
+  );
+  mocks.DELETE.mockResolvedValue(apiResult(undefined, 204));
+  renderWithQuery(<LessonsPanel studentId="s1" timeZone="America/Sao_Paulo" />);
+  await userEvent.click(await screen.findByRole('button', { name: 'Remover' }));
+  expect(mocks.DELETE).not.toHaveBeenCalled();
+
+  await userEvent.click(screen.getByRole('button', { name: 'Remover reposição' }));
+
+  expect(mocks.DELETE).toHaveBeenCalledWith('/teacher/makeups/{id}', {
+    params: { path: { id: 'm1' } },
   });
 });

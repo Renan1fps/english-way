@@ -31,8 +31,9 @@ export function LessonLogScreen({ id, day, timeZone }: LessonLogScreenProps) {
         )}
       </header>
       {failed.isError && <LoadError error={failed.error} onRetry={() => void failed.refetch()} />}
-      {log.isPending && <ListSkeleton label="Carregando registro" />}
-      {log.data !== undefined && (
+      {/* Waits for a fresh read: the form starts from it, and a cached log may be outdated. */}
+      {!log.isError && !log.isFetchedAfterMount && <ListSkeleton label="Carregando registro" />}
+      {log.data !== undefined && log.isFetchedAfterMount && (
         <LessonLogForm lessonId={id} saved={log.data} onSaved={() => router.push(backHref)} />
       )}
     </div>

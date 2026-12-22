@@ -1,13 +1,13 @@
 import * as React from 'react';
 import type { Metadata } from 'next';
-import { notFound, redirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import { BackLink } from '@/components/layout/back-link';
 import { StudentHeader } from '@/components/students/student-header';
 import { StudentTabs } from '@/components/students/student-tabs';
 import { unwrap } from '@/lib/api/errors';
 import { getMe } from '@/lib/api/me';
 import { createServerApiClient } from '@/lib/api/server';
-import { SIGN_IN_PATH } from '@/lib/session';
+import { redirectToSignIn } from '@/lib/api/sign-in';
 
 export const metadata: Metadata = { title: 'Perfil do aluno' };
 
@@ -28,7 +28,7 @@ type StudentPageProps = {
 export default async function StudentPage({ params, searchParams }: StudentPageProps) {
   const [{ id }, { aba }] = await Promise.all([params, searchParams]);
   const me = await getMe();
-  if (!me?.teacher) redirect(SIGN_IN_PATH);
+  if (!me?.teacher) return redirectToSignIn();
   const student = await getStudent(id);
   return (
     <div className="grid max-w-[720px] grid-cols-1 gap-4">

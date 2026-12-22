@@ -15,17 +15,24 @@ export default async function SchedulePage({ searchParams }: SchedulePageProps) 
   const timeZone = await getTeacherTimeZone();
   const { semana } = await searchParams;
   const client = await createServerApiClient();
-  const [students, policy] = await Promise.all([
+  const [students, policy, availability, onboarding] = await Promise.all([
     unwrap(client.GET('/teacher/students')),
     unwrap(client.GET('/teacher/policy')),
+    unwrap(client.GET('/teacher/availability')),
+    unwrap(client.GET('/teacher/onboarding')),
   ]);
-  const hasStudents = students.length > 0;
-  const hasPolicy = policy.isConfigured;
+  const steps = {
+    hasStudents: students.length > 0,
+    hasPolicy: policy.isConfigured,
+    hasAvailability: availability.windows.length > 0,
+    ...onboarding,
+  };
+  const isDone = Object.values(steps).every(Boolean);
   return (
     <Agenda timeZone={timeZone} initialWeek={isDay(semana) ? semana : undefined}>
-      {!(hasStudents && hasPolicy) && (
+      {!isDone && (
         <div className="max-w-[720px]">
-          <OnboardingChecklist hasStudents={hasStudents} hasPolicy={hasPolicy} />
+          <OnboardingChecklist {...steps} />
         </div>
       )}
     </Agenda>

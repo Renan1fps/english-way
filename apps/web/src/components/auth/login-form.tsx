@@ -13,7 +13,7 @@ import { Form } from '@/components/ui/form';
 import { api } from '@/lib/api/client';
 import { unwrap } from '@/lib/api/errors';
 import { errorMessage, messageForCode } from '@/lib/errors';
-import { homeFor, type Me } from '@/lib/session';
+import { homeFor, safeNextPath, type Me } from '@/lib/session';
 import { emailSchema } from '@/lib/validation';
 import { AUTH_LINK_CLASS } from './auth-heading';
 
@@ -24,8 +24,13 @@ const loginSchema = z.object({
 
 type LoginValues = z.infer<typeof loginSchema>;
 
-// `errorCode` is what Google sign-in puts in /entrar?erro=.
-export function LoginForm({ errorCode }: { errorCode?: string }) {
+type LoginFormProps = { errorCode?: string; next?: string };
+
+// `errorCode` is what Google sign-in puts in /entrar?erro=, and `next` is where the visitor was
+// going.
+export function LoginForm({ errorCode, next }: LoginFormProps) {
+  const destination = safeNextPath(next);
+  const google = destination ? `?next=${encodeURIComponent(destination)}` : '';
   const router = useRouter();
   const form = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
@@ -35,7 +40,7 @@ export function LoginForm({ errorCode }: { errorCode?: string }) {
     try {
       await unwrap(api.POST('/auth/login', { body: values }));
       const me = (await unwrap(api.GET('/auth/me'))) as unknown as Me;
-      router.replace(homeFor(me));
+      router.replace(destination ?? homeFor(me));
     } catch (error) {
       form.setError('root', { message: errorMessage(error) });
     }
@@ -68,7 +73,7 @@ export function LoginForm({ errorCode }: { errorCode?: string }) {
         </SubmitButton>
         {/* A full navigation: the API answers with a redirect to Google. */}
         <Button variant="outline" asChild>
-          <a href="/api/v1/auth/google">Entrar com Google</a>
+          <a href={`/api/v1/auth/google${google}`}>Entrar com Google</a>
         </Button>
       </form>
     </Form>

@@ -7,7 +7,7 @@ import { EditStudentSheet } from './edit-student-sheet';
 import { InviteButton } from './invite-button';
 
 export function StudentHeader({ student }: { student: Student }) {
-  const { id, name, cefrLevel, status, goals, phone, email } = student;
+  const { name, cefrLevel, status, goals, phone, email } = student;
   const contact = [phone && formatPhone(phone), email].filter(Boolean).join(' · ');
   return (
     <header className="grid grid-cols-1 gap-3">
@@ -21,7 +21,7 @@ export function StudentHeader({ student }: { student: Student }) {
         {contact || 'Sem telefone nem e-mail'}
       </p>
       <div className="flex flex-col gap-2 sm:flex-row">
-        <InviteButton studentId={id} />
+        <InviteButton student={student} />
         <EditStudentSheet student={student} />
         {phone && (
           <Button variant="outline" asChild>

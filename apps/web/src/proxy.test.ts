@@ -10,7 +10,25 @@ describe('proxy', () => {
   test('Deve redirecionar para /entrar quem não tem o cookie de sessão', () => {
     const response = proxy(new NextRequest(`${ORIGIN}/app/alunos`));
     expect(response.status).toBe(307);
-    expect(response.headers.get('location')).toBe(`${ORIGIN}/entrar`);
+    expect(response.headers.get('location')).toBe(`${ORIGIN}/entrar?next=%2Fapp%2Falunos`);
+  });
+
+  test('Deve guardar o destino, com a consulta, de quem precisa entrar', () => {
+    const response = proxy(new NextRequest(`${ORIGIN}/aluno/s1/aulas?aba=passadas`));
+
+    const location = new URL(response.headers.get('location')!);
+
+    expect(location.searchParams.get('next')).toBe('/aluno/s1/aulas?aba=passadas');
+  });
+
+  test('Deve dizer aos layouts qual página foi pedida, para uma sessão expirada', () => {
+    const request = new NextRequest(`${ORIGIN}/aluno/s1`, {
+      headers: { cookie: 'th_session=vencida', 'x-th-path': 'https://outro.test' },
+    });
+
+    const response = proxy(request);
+
+    expect(response.headers.get('x-middleware-request-x-th-path')).toBe('/aluno/s1');
   });
 
   test('Deve deixar passar quem tem o cookie de sessão', () => {

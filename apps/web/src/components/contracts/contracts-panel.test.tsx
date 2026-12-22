@@ -5,8 +5,10 @@ import { apiResult } from '@/test/api';
 import { renderWithQuery } from '@/test/render';
 import { ContractsPanel } from './contracts-panel';
 
-const mocks = vi.hoisted(() => ({ GET: vi.fn(), POST: vi.fn(), toast: vi.fn() }));
-vi.mock('@/lib/api/client', () => ({ api: { GET: mocks.GET, POST: mocks.POST } }));
+const mocks = vi.hoisted(() => ({ GET: vi.fn(), POST: vi.fn(), PATCH: vi.fn(), toast: vi.fn() }));
+vi.mock('@/lib/api/client', () => ({
+  api: { GET: mocks.GET, POST: mocks.POST, PATCH: mocks.PATCH },
+}));
 vi.mock('sonner', () => ({ toast: { success: mocks.toast } }));
 
 const PACK = {
@@ -48,6 +50,66 @@ describe('Contratos do aluno', () => {
     expect((await card()).getByText(/por pacote de 8 aulas/)).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: /Créditos de pacote: 7/ })).toBeVisible();
     expect(screen.getByText('Aula usada')).toBeInTheDocument();
+  });
+
+  test('Deve encerrar o contrato só depois de confirmar', async () => {
+    mocks.PATCH.mockResolvedValue(apiResult({}));
+    renderPanel();
+    await userEvent.click((await card()).getByRole('button', { name: 'Encerrar contrato' }));
+    expect(mocks.PATCH).not.toHaveBeenCalled();
+
+    await userEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Encerrar contrato' }),
+    );
+
+    expect(mocks.PATCH).toHaveBeenCalledWith('/teacher/contracts/{id}', {
+      params: { path: { id: 'c1' } },
+      body: { status: 'ended' },
+    });
+  });
+
+  test('Deve editar o contrato enviando só o que mudou', async () => {
+    mocks.PATCH.mockResolvedValue(apiResult({}));
+    renderPanel();
+    await userEvent.click((await card()).getByRole('button', { name: 'Editar contrato' }));
+    const price = screen.getByLabelText('Valor do pacote (R$)');
+    expect(price).toHaveValue('600,00');
+    expect(screen.queryByLabelText('Aulas no pacote')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Início')).not.toBeInTheDocument();
+    await userEvent.clear(price);
+    await userEvent.type(price, '720');
+    await userEvent.selectOptions(screen.getByLabelText('Forma de cobrança'), 'platform');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar contrato' }));
+
+    expect(mocks.PATCH).toHaveBeenCalledWith('/teacher/contracts/{id}', {
+      params: { path: { id: 'c1' } },
+      body: { priceCents: 72000, collectionMode: 'platform' },
+    });
+  });
+
+  test('Não deve fechar um formulário preenchido sem perguntar', async () => {
+    renderPanel();
+    await userEvent.click((await card()).getByRole('button', { name: 'Editar contrato' }));
+    await userEvent.type(screen.getByLabelText('Valor do pacote (R$)'), '1');
+
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(screen.getByRole('button', { name: 'Continuar preenchendo' }));
+    expect(screen.getByLabelText('Valor do pacote (R$)')).toHaveValue('600,001');
+    await userEvent.click(screen.getByRole('button', { name: 'Fechar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Descartar' }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(mocks.PATCH).not.toHaveBeenCalled();
+  });
+
+  test('Deve fechar sem perguntar um formulário em que nada foi digitado', async () => {
+    renderPanel();
+    await userEvent.click((await card()).getByRole('button', { name: 'Editar contrato' }));
+
+    await userEvent.keyboard('{Escape}');
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   test('Deve vender um pacote e explicar a recusa da API', async () => {

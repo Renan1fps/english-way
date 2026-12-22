@@ -20,6 +20,7 @@ const PREVIEW = {
   studentName: 'João',
   email: 'joao@example.com' as string | null,
   hasAccount: false,
+  googleEnabled: true,
 };
 
 const openInvite = async (preview: object = {}) => {
@@ -86,11 +87,37 @@ describe('Convite', () => {
     expect(mocks.replace).not.toHaveBeenCalled();
   });
 
-  test('Não deve oferecer criar senha a um convite sem e-mail', async () => {
+  test('Não deve oferecer criar senha a um convite sem e-mail, e explicar o Google', async () => {
     await openInvite({ email: null });
 
     expect(screen.queryByLabelText('Criar senha')).not.toBeInTheDocument();
+    expect(screen.getByRole('note')).toHaveTextContent('só dá para entrar com uma conta Google');
     expect(screen.getByRole('link', { name: 'Continuar com Google' })).toBeInTheDocument();
+  });
+
+  test('Deve dizer como resolver um convite sem e-mail quando não há Google', async () => {
+    await openInvite({ email: null, googleEnabled: false });
+
+    expect(screen.getByRole('note')).toHaveTextContent('cadastrar o seu e-mail');
+    expect(screen.queryByRole('link', { name: 'Continuar com Google' })).not.toBeInTheDocument();
+  });
+
+  test('Não deve mostrar o Google quando ele não está configurado', async () => {
+    await openInvite({ googleEnabled: false });
+
+    expect(screen.getByRole('button', { name: 'Criar senha e entrar' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Continuar com Google' })).not.toBeInTheDocument();
+  });
+
+  test('Deve apagar o que o aplicativo guardou ao sair para usar outra conta', async () => {
+    mocks.getMe.mockResolvedValue({ email: 'outra@example.com' });
+    window.localStorage.setItem('th:log-draft:l1', 'nota privada');
+    await openInvite();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Sair e usar outra conta' }));
+
+    await vi.waitFor(() => expect(mocks.replace).toHaveBeenCalledWith('/convite/abc'));
+    expect(window.localStorage.getItem('th:log-draft:l1')).toBeNull();
   });
 
   test('Deve aceitar com um toque quem já está logado, e oferecer sair', async () => {

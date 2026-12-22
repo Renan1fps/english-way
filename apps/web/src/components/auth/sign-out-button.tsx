@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { api } from '@/lib/api/client';
 import { unwrap } from '@/lib/api/errors';
 import { errorMessage } from '@/lib/errors';
+import { clearLocalData } from '@/lib/local-data';
 import { SIGN_IN_PATH } from '@/lib/session';
 
 type SignOutButtonProps = { label?: string; redirectTo?: string };
@@ -18,6 +19,7 @@ export function SignOutButton({ label = 'Sair', redirectTo = SIGN_IN_PATH }: Sig
   const signOut = useMutation({
     mutationFn: () => unwrap(api.POST('/auth/logout')),
     onSuccess: () => {
+      clearLocalData();
       router.replace(redirectTo);
       router.refresh();
     },

@@ -9,7 +9,14 @@ vi.mock('next/navigation', () => ({ redirect: mocks.redirect }));
 vi.mock('@/lib/api/me', () => ({ getMe: mocks.getMe }));
 vi.mock('@/components/landing/landing', () => ({ Landing: () => <h1>Página inicial</h1> }));
 
-const ME: Me = { id: 'u1', name: 'Bianca', email: 'b@x.test', teacher: null, enrollments: [] };
+const ME: Me = {
+  id: 'u1',
+  name: 'Bianca',
+  email: 'b@x.test',
+  teacher: null,
+  emailVerified: true,
+  enrollments: [],
+};
 const TEACHER = { ...ME, teacher: { id: 't1' } as Me['teacher'] };
 const STUDENT = { ...ME, enrollments: [{ studentId: 's1', teacherName: 'Bianca' }] };
 

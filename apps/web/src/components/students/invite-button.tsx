@@ -1,26 +1,18 @@
 'use client';
 
 import * as React from 'react';
-import { useMutation } from '@tanstack/react-query';
-import { CopyIcon, MailIcon, MessageCircleIcon, SendIcon } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { SendIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
 import { api } from '@/lib/api/client';
 import { unwrap } from '@/lib/api/errors';
-import type { components } from '@/lib/api/schema';
 import { errorMessage } from '@/lib/errors';
 import { openChatWindow } from '@/lib/open-chat';
-
-type Invite = components['schemas']['InviteDto'];
+import type { Student } from '@/lib/students';
+import { InviteDialog, type Invite } from './invite-dialog';
+import { InviteEmailDialog } from './invite-email-dialog';
 
 function useInvite(studentId: string, body?: { sendEmail: boolean }) {
   return useMutation({
@@ -35,20 +27,25 @@ function useInvite(studentId: string, body?: { sendEmail: boolean }) {
   });
 }
 
-export function InviteButton({ studentId }: { studentId: string }) {
+export function InviteButton({ student }: { student: Student }) {
+  const { id: studentId, email } = student;
   const [invite, setInvite] = React.useState<Invite>();
+  const [isAskingEmail, setIsAskingEmail] = React.useState(false);
+  const [hasEmail, setHasEmail] = React.useState(Boolean(email));
+  const router = useRouter();
+  const queryClient = useQueryClient();
   const create = useInvite(studentId);
   // A new invite replaces the one before, so the dialog then shows the link that was mailed.
-  const email = useInvite(studentId, { sendEmail: true });
+  const mail = useInvite(studentId, { sendEmail: true });
   const sendEmail = () =>
-    email.mutate(undefined, {
+    mail.mutate(undefined, {
       onSuccess: (created) => {
         setInvite(created);
         toast.success('Convite enviado por e-mail');
       },
     });
-  const send = async () => {
-    const chat = openChatWindow();
+  // The chat window is opened by the click itself: opened later, the browser would block it.
+  const send = async (chat = openChatWindow()) => {
     try {
       const created = await create.mutateAsync();
       if (chat) chat.location.href = created.whatsappUrl;
@@ -58,72 +55,41 @@ export function InviteButton({ studentId }: { studentId: string }) {
       chat?.close();
     }
   };
+  const emailSaved = async (chat: Window | null) => {
+    setHasEmail(true);
+    setIsAskingEmail(false);
+    await send(chat);
+    await queryClient.invalidateQueries({ queryKey: ['students'] });
+    // The profile is rendered on the server and shows the email.
+    router.refresh();
+  };
+  const withoutEmail = () => {
+    setIsAskingEmail(false);
+    void send();
+  };
   return (
     <>
-      <Button onClick={() => void send()} disabled={create.isPending}>
+      <Button
+        onClick={() => (hasEmail ? void send() : setIsAskingEmail(true))}
+        disabled={create.isPending}
+      >
         <SendIcon aria-hidden="true" />
         {create.isPending ? 'Criando convite…' : 'Convidar para a área do aluno'}
       </Button>
+      <InviteEmailDialog
+        open={isAskingEmail}
+        student={student}
+        onSaved={(chat) => void emailSaved(chat)}
+        onSkip={withoutEmail}
+        onClose={() => setIsAskingEmail(false)}
+      />
       <InviteDialog
         invite={invite}
-        isSending={email.isPending}
+        hasEmail={hasEmail}
+        isSending={mail.isPending}
         onSendEmail={sendEmail}
         onClose={() => setInvite(undefined)}
       />
     </>
-  );
-}
-
-type InviteDialogProps = {
-  invite?: Invite;
-  isSending: boolean;
-  onSendEmail: () => void;
-  onClose: () => void;
-};
-
-function InviteDialog({ invite, isSending, onSendEmail, onClose }: InviteDialogProps) {
-  const copy = async (link: string) => {
-    try {
-      await navigator.clipboard.writeText(link);
-      toast.success('Link copiado');
-    } catch {
-      toast.error('Não foi possível copiar. Selecione o link e copie.');
-    }
-  };
-  return (
-    <Dialog open={Boolean(invite)} onOpenChange={(isOpen) => !isOpen && onClose()}>
-      {invite && (
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Convite pronto</DialogTitle>
-            <DialogDescription>
-              Envie o link ao aluno. Ele vale por 14 dias e substitui convites anteriores.
-            </DialogDescription>
-          </DialogHeader>
-          <Input
-            readOnly
-            aria-label="Link do convite"
-            value={invite.inviteUrl}
-            onFocus={(event) => event.target.select()}
-          />
-          <DialogFooter className="sm:flex-wrap">
-            <Button variant="outline" disabled={isSending} onClick={onSendEmail}>
-              <MailIcon aria-hidden="true" />
-              {isSending ? 'Enviando…' : 'Enviar por e-mail'}
-            </Button>
-            <Button variant="outline" onClick={() => void copy(invite.inviteUrl)}>
-              <CopyIcon aria-hidden="true" />
-              Copiar link
-            </Button>
-            <Button asChild>
-              <a href={invite.whatsappUrl} target="_blank" rel="noreferrer">
-                <MessageCircleIcon aria-hidden="true" />
-                Abrir WhatsApp
-              </a>
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      )}
-    </Dialog>
   );
 }

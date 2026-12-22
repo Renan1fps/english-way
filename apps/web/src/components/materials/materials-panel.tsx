@@ -16,28 +16,42 @@ import { formatSize, type Material } from '@/lib/materials';
 import { AddMaterialSheet } from './add-material-sheet';
 import { useDeleteMaterial } from './queries';
 
-type MaterialsPanelProps = { timeZone: string; studentId?: string };
+type MaterialsPanelProps = { timeZone: string; studentId?: string; lessonId?: string };
 
-/** Every material of the teacher, or those of one student. */
-export function MaterialsPanel({ timeZone, studentId }: MaterialsPanelProps) {
+/** Every material of the teacher, or those of one student or of one of their lessons. */
+export function MaterialsPanel({ timeZone, studentId, lessonId }: MaterialsPanelProps) {
   const materials = useQuery({
-    queryKey: ['materials', { studentId }],
-    queryFn: () => unwrap(api.GET('/teacher/materials', { params: { query: { studentId } } })),
+    queryKey: ['materials', { studentId, lessonId }],
+    queryFn: () =>
+      unwrap(api.GET('/teacher/materials', { params: { query: { studentId, lessonId } } })),
   });
   const students = useStudents();
   const names = new Map(students.data?.map(({ id, name }) => [id, name]));
   return (
     <div className="grid grid-cols-1 gap-4">
       <div className="flex flex-wrap gap-2">
-        <AddMaterialSheet kind="file" timeZone={timeZone} studentId={studentId} />
-        <AddMaterialSheet kind="link" timeZone={timeZone} studentId={studentId} />
+        {(['file', 'link'] as const).map((kind) => (
+          <AddMaterialSheet
+            key={kind}
+            kind={kind}
+            timeZone={timeZone}
+            studentId={studentId}
+            lessonId={lessonId}
+          />
+        ))}
       </div>
       {materials.isError && (
         <LoadError error={materials.error} onRetry={() => void materials.refetch()} />
       )}
       {materials.isPending && <ListSkeleton label="Carregando materiais" />}
       {materials.data?.length === 0 && (
-        <EmptyState message="Os arquivos e links que você compartilhar aparecem aqui." />
+        <EmptyState
+          message={
+            lessonId
+              ? 'Os arquivos e links desta aula aparecem aqui.'
+              : 'Os arquivos e links que você compartilhar aparecem aqui.'
+          }
+        />
       )}
       {Boolean(materials.data?.length) && (
         <Card className="gap-0 py-0">

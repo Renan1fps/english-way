@@ -68,11 +68,25 @@ describe('Página inicial', () => {
     expect(screen.getByRole('link', { name: 'Entrar' })).toHaveAttribute('href', '/entrar');
   });
 
-  test('Não deve publicar preço, limite de alunos nem pagamento on-line que não existe', () => {
+  test.each([
+    ['Início', 'R$ 29,90'],
+    ['Profissional', 'R$ 49,90'],
+    ['Sem limite', 'R$ 89,90'],
+  ])('Deve publicar o preço do plano %s', (name, price) => {
+    render(<Landing />);
+
+    const plan = screen.getByRole('heading', { name }).closest('article');
+
+    expect(plan).toHaveTextContent(`${price}/mês`);
+  });
+
+  test('Não deve prometer remarcação pelo aluno, limite de alunos nem pagamento que não existe', () => {
     const { container } = render(<Landing />);
     const text = container.textContent;
+    const student = screen.getByRole('figure', { name: /área do aluno/ });
 
-    expect(screen.getAllByText('R$ 00')).toHaveLength(3);
+    expect(student).toHaveTextContent('Cancelar aula');
+    expect(student).not.toHaveTextContent('Remarcar');
     expect(text).not.toMatch(/Até \d+ alunos|cartão|quando você oferecer|Suporte prioritário/);
     expect(screen.queryByRole('button', { name: 'Pagar' })).not.toBeInTheDocument();
   });
@@ -81,7 +95,7 @@ describe('Página inicial', () => {
     render(<Landing />);
 
     const controls = screen.queryAllByRole('button', {
-      name: /Abrir aula|WhatsApp|Registrar aula|Remarcar/,
+      name: /Abrir aula|WhatsApp|Registrar aula|Cancelar aula/,
     });
 
     expect(controls).toHaveLength(0);

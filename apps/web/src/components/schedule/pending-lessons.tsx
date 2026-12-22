@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { NoShowButton } from '@/components/lessons/no-show-button';
 import { useAttendance, usePendingLessons } from '@/components/lessons/queries';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -26,7 +27,7 @@ export function PendingLessons({ timeZone }: { timeZone: string }) {
               key={lesson.id}
               lesson={lesson}
               timeZone={timeZone}
-              onConfirm={(status) => attendance.mutate({ id: lesson.id, status })}
+              onComplete={() => attendance.mutate({ id: lesson.id, status: 'completed' })}
             />
           ))}
         </ul>
@@ -38,10 +39,10 @@ export function PendingLessons({ timeZone }: { timeZone: string }) {
 type PendingRowProps = {
   lesson: Lesson;
   timeZone: string;
-  onConfirm: (status: 'completed' | 'no_show') => void;
+  onComplete: () => void;
 };
 
-function PendingRow({ lesson, timeZone, onConfirm }: PendingRowProps) {
+function PendingRow({ lesson, timeZone, onComplete }: PendingRowProps) {
   const { startsAt, studentName } = lesson;
   return (
     <li aria-label={studentName} className="flex flex-wrap items-center justify-between gap-3 py-3">
@@ -52,12 +53,10 @@ function PendingRow({ lesson, timeZone, onConfirm }: PendingRowProps) {
         </span>
       </Link>
       <div className="flex flex-wrap gap-2">
-        <Button variant="outline" size="sm" onClick={() => onConfirm('completed')}>
+        <Button variant="outline" size="sm" onClick={onComplete}>
           Concluída
         </Button>
-        <Button variant="outline" size="sm" onClick={() => onConfirm('no_show')}>
-          Faltou
-        </Button>
+        <NoShowButton lessonId={lesson.id} label="Faltou" size="sm" />
         <Button variant="ghost" size="sm" asChild>
           <Link href={lessonHref(lesson, timeZone, '/registro')}>Registrar</Link>
         </Button>

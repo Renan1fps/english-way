@@ -1,12 +1,13 @@
 import 'server-only';
-import { notFound, redirect } from 'next/navigation';
-import { SIGN_IN_PATH, type Enrollment, type Me } from '@/lib/session';
+import { notFound } from 'next/navigation';
+import type { Enrollment, Me } from '@/lib/session';
 import { ApiError, unwrap } from './errors';
 import { getMe } from './me';
+import { redirectToSignIn } from './sign-in';
 
 export async function requireMe(): Promise<Me> {
   const me = await getMe();
-  if (!me) redirect(SIGN_IN_PATH);
+  if (!me) return redirectToSignIn();
   return me;
 }
 

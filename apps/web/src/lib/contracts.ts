@@ -2,7 +2,7 @@
 // shown at the step that made it; the API still decides.
 import type { components } from '@/lib/api/schema';
 import { formatBRL } from '@/lib/format';
-import { parseBRL } from '@/lib/money';
+import { maskBRL, parseBRL } from '@/lib/money';
 import { minutesOf, weekday } from '@/lib/weekdays';
 
 export type Contract = components['schemas']['ContractDto'];
@@ -152,4 +152,44 @@ export function priceLabel(type: ContractType, cents: number, lessonsPerPack: nu
 
 export function slotLabel(slot: { weekday: unknown; start: string; durationMin: number | string }) {
   return `${weekday(Number(slot.weekday)).short} ${slot.start} (${slot.durationMin} min)`;
+}
+
+export type ContractChanges = components['schemas']['UpdateContractDto'];
+
+const EDITABLE = [
+  'priceCents',
+  'slots',
+  'billingDay',
+  'collectionMode',
+  'endsOn',
+  'defaultMeetingUrl',
+] as const;
+
+/** The contract as its form shows it. */
+export function contractDraftOf(contract: Contract): ContractDraft {
+  return {
+    type: contract.type,
+    price: maskBRL(String(contract.priceCents)),
+    lessonsPerPack: String(contract.lessonsPerPack ?? ''),
+    slots: (contract.slots ?? []).map(({ weekday: day, start, durationMin }) => ({
+      weekday: Number(day),
+      start,
+      durationMin: String(durationMin),
+    })),
+    billingDay: String(contract.billingDay ?? ''),
+    collectionMode: contract.collectionMode,
+    startsOn: contract.startsOn,
+    endsOn: contract.endsOn ?? '',
+    meetingUrl: contract.defaultMeetingUrl ?? '',
+  };
+}
+
+/** Only what was changed: sending a field again would redo what the API does when it changes. */
+export function contractChanges(contract: Contract, draft: ContractDraft): ContractChanges {
+  const before = toContractBody(contractDraftOf(contract));
+  const after = toContractBody(draft);
+  const changed = EDITABLE.filter(
+    (field) => JSON.stringify(before[field]) !== JSON.stringify(after[field]),
+  );
+  return Object.fromEntries(changed.map((field) => [field, after[field]])) as ContractChanges;
 }

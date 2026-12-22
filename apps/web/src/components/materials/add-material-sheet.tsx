@@ -5,15 +5,8 @@ import { LinkIcon, UploadIcon } from 'lucide-react';
 import { FormError, SubmitButton } from '@/components/form/form-parts';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from '@/components/ui/sheet';
+import { FormSheet } from '@/components/ui/form-sheet';
+import { SheetFooter } from '@/components/ui/sheet';
 import { ACCEPTED_EXTENSIONS, fileProblem, type Material } from '@/lib/materials';
 import { LessonSelect, StudentSelect } from './material-fields';
 import { materialErrorMessage, useCreateMaterial, type NewMaterial } from './queries';
@@ -36,37 +29,44 @@ const KINDS = {
   },
 };
 
-type AddMaterialProps = { kind: Material['kind']; timeZone: string; studentId?: string };
+type AddMaterialProps = {
+  kind: Material['kind'];
+  timeZone: string;
+  studentId?: string;
+  // Set on a lesson's screen, where there is no lesson to choose.
+  lessonId?: string;
+};
 
 export function AddMaterialSheet(props: AddMaterialProps) {
   const [isOpen, setIsOpen] = React.useState(false);
   const { trigger, icon: Icon, description } = KINDS[props.kind];
   return (
-    <Sheet open={isOpen} onOpenChange={setIsOpen}>
-      <SheetTrigger asChild>
+    <FormSheet
+      open={isOpen}
+      onOpenChange={setIsOpen}
+      trigger={
         <Button variant={props.kind === 'file' ? 'default' : 'outline'} size="sm">
           <Icon aria-hidden="true" />
           {trigger}
         </Button>
-      </SheetTrigger>
-      <SheetContent className="w-full max-w-none sm:max-w-md">
-        <SheetHeader>
-          <SheetTitle>{trigger}</SheetTitle>
-          <SheetDescription>{description}</SheetDescription>
-        </SheetHeader>
-        <MaterialForm {...props} onCreated={() => setIsOpen(false)} />
-      </SheetContent>
-    </Sheet>
+      }
+      title={trigger}
+      description={description}
+    >
+      <MaterialForm {...props} onCreated={() => setIsOpen(false)} />
+    </FormSheet>
   );
 }
 
 /** What the teacher has filled in, and the request it makes once it is complete. */
-function useMaterialDraft({ kind, studentId: fixedStudentId }: AddMaterialProps) {
+function useMaterialDraft(props: AddMaterialProps) {
+  const { kind, studentId: fixedStudentId, lessonId: fixedLessonId } = props;
   const [title, setTitle] = React.useState('');
   const [url, setUrl] = React.useState('');
   const [file, setFile] = React.useState<File>();
   const [chosenStudentId, setStudentId] = React.useState('');
-  const [lessonId, setLessonId] = React.useState('');
+  const [chosenLessonId, setLessonId] = React.useState('');
+  const lessonId = fixedLessonId ?? chosenLessonId;
   const studentId = fixedStudentId ?? chosenStudentId;
   const problem = file ? fileProblem(file) : null;
   const chooseFile = (chosen?: File) => {
@@ -158,11 +158,12 @@ function SourceField({ kind, draft }: { kind: Material['kind']; draft: Draft }) 
   );
 }
 
-function Attachment({ studentId, timeZone, draft }: AddMaterialProps & { draft: Draft }) {
+function Attachment(props: AddMaterialProps & { draft: Draft }) {
+  const { studentId, lessonId, timeZone, draft } = props;
   return (
     <>
       {!studentId && <StudentSelect value={draft.studentId} onChange={draft.chooseStudent} />}
-      {draft.studentId && (
+      {draft.studentId && !lessonId && (
         <LessonSelect
           studentId={draft.studentId}
           timeZone={timeZone}

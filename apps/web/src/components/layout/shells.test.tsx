@@ -17,8 +17,17 @@ vi.mock('next/navigation', () => ({
 const session = vi.hoisted(() => ({ getMe: vi.fn() }));
 vi.mock('@/lib/api/me', () => session);
 vi.mock('server-only', () => ({}));
+// What the proxy says was asked for.
+const request = vi.hoisted(() => ({ path: null as string | null }));
+vi.mock('next/headers', () => ({
+  headers: () => Promise.resolve({ get: () => request.path }),
+}));
+// Its button calls the API, which these layout tests do not.
+vi.mock('@/lib/api/client', () => ({ api: { POST: vi.fn() } }));
 
 const teacherMe = {
+  email: 'ana@example.com',
+  emailVerified: true,
   teacher: { subscriptionStatus: 'active', trialEndsAt: '2027-01-01T00:00:00Z' },
   enrollments: [],
 };
@@ -98,6 +107,27 @@ describe('Acesso à área do professor', () => {
     session.getMe.mockResolvedValue(me);
 
     await expect(TeacherLayout({ children: null })).rejects.toThrow(`redirect:${path}`);
+  });
+
+  test('Deve voltar à página pedida depois de entrar, quando a sessão expirou', async () => {
+    session.getMe.mockResolvedValue(null);
+    request.path = '/app/aulas/l1?dia=2027-01-15';
+
+    await expect(TeacherLayout({ children: null })).rejects.toThrow(
+      'redirect:/entrar?next=%2Fapp%2Faulas%2Fl1%3Fdia%3D2027-01-15',
+    );
+    await expect(studentLayout('s1')).rejects.toThrow('redirect:/entrar?next=');
+    request.path = null;
+  });
+
+  test('Deve avisar que o e-mail não foi confirmado e permitir reenviar', async () => {
+    session.getMe.mockResolvedValue({ ...teacherMe, emailVerified: false });
+
+    renderWithQuery(await TeacherLayout({ children: null }));
+
+    const notice = screen.getByRole('group', { name: 'E-mail não confirmado' });
+    expect(notice).toHaveTextContent('ana@example.com');
+    expect(within(notice).getByRole('button', { name: 'Reenviar e-mail' })).toBeInTheDocument();
   });
 
   test('Deve avisar quantos dias restam do teste', async () => {

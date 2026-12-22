@@ -100,6 +100,16 @@ describe('Agenda', () => {
     );
   });
 
+  test('Não deve registrar a falta sem confirmação', async () => {
+    renderAgenda();
+
+    await userEvent.click(within(await pending()).getByRole('button', { name: 'Faltou' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Voltar' }));
+
+    expect(mocks.POST).not.toHaveBeenCalled();
+    expect(await pending()).toBeInTheDocument();
+  });
+
   test('Deve devolver a aula à lista quando a API recusa', async () => {
     let refuse = () => {};
     mocks.POST.mockReturnValue(
@@ -110,6 +120,7 @@ describe('Agenda', () => {
     renderAgenda();
 
     await userEvent.click(within(await pending()).getByRole('button', { name: 'Faltou' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmar falta' }));
     expect(screen.queryByRole('listitem', { name: 'Carla' })).not.toBeInTheDocument();
     refuse();
 

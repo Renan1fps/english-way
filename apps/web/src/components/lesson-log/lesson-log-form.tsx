@@ -30,22 +30,42 @@ import { ShareToggle } from './share-toggle';
 const TOPIC_MAX_LENGTH = 500;
 const NOTES_MAX_LENGTH = 4000;
 
-/** The draft, saved to this browser on every change until the log is saved. */
+/**
+ * The draft, saved to this browser on every change until the log is saved. A draft typed over an
+ * older version of the log is only offered, so that it cannot overwrite the newer one unnoticed.
+ */
 function useLogDraft(lessonId: string, saved: LessonLog | null) {
-  const [restored, setRestored] = React.useState(() => readDraft(lessonId));
-  const [draft, setDraft] = React.useState(() => restored ?? toDraft(saved));
+  const savedAt = saved?.updatedAt ?? null;
+  const [stored] = React.useState(() => readDraft(lessonId));
+  const isCurrent = stored?.savedAt === savedAt;
+  const [isRestored, setIsRestored] = React.useState(Boolean(stored && isCurrent));
+  const [older, setOlder] = React.useState(() => (stored && !isCurrent ? stored.draft : null));
+  const [draft, setDraft] = React.useState(() =>
+    stored && isCurrent ? stored.draft : toDraft(saved),
+  );
   const update = (change: (current: LogDraft) => LogDraft) =>
     setDraft((current) => {
       const next = change(current);
-      writeDraft(lessonId, next);
+      writeDraft(lessonId, { savedAt, draft: next });
       return next;
     });
   const discard = () => {
     clearDraft(lessonId);
-    setRestored(null);
+    setIsRestored(false);
     setDraft(toDraft(saved));
   };
-  return { draft, update, discard, isRestored: restored !== null };
+  const useOlder = () => {
+    if (!older) return;
+    update(() => older);
+    setOlder(null);
+    setIsRestored(true);
+  };
+  const dropOlder = () => {
+    // What was typed since the screen opened is stored over the older draft, and stays.
+    if (readDraft(lessonId)?.savedAt !== savedAt) clearDraft(lessonId);
+    setOlder(null);
+  };
+  return { draft, update, discard, isRestored, hasOlder: older !== null, useOlder, dropOlder };
 }
 
 type SaveOptions = { lessonId: string; onSaved: () => void };
@@ -77,7 +97,8 @@ function useSaveLog({ lessonId, onSaved }: SaveOptions) {
 type LessonLogFormProps = { lessonId: string; saved: LessonLog | null; onSaved: () => void };
 
 export function LessonLogForm({ lessonId, saved, onSaved }: LessonLogFormProps) {
-  const { draft, update, discard, isRestored } = useLogDraft(lessonId, saved);
+  const log = useLogDraft(lessonId, saved);
+  const { draft, update } = log;
   const save = useSaveLog({ lessonId, onSaved });
   const set = <Field extends keyof LogDraft>(field: Field, value: LogDraft[Field]) =>
     update((current) => ({ ...current, [field]: value }));
@@ -108,7 +129,23 @@ export function LessonLogForm({ lessonId, saved, onSaved }: LessonLogFormProps) 
   );
   return (
     <form onSubmit={submit} onKeyDown={onKeyDown} className="grid grid-cols-1 gap-6">
-      {isRestored && <RestoredNotice onDiscard={discard} />}
+      {log.isRestored && (
+        <DraftNotice message="Recuperamos o que você tinha digitado.">
+          <Button type="button" variant="ghost" size="sm" onClick={log.discard}>
+            Descartar rascunho
+          </Button>
+        </DraftNotice>
+      )}
+      {log.hasOlder && (
+        <DraftNotice message="Há um rascunho neste aparelho, digitado antes da última versão salva. Abaixo está a versão salva.">
+          <Button type="button" variant="outline" size="sm" onClick={log.useOlder}>
+            Usar o rascunho
+          </Button>
+          <Button type="button" variant="ghost" size="sm" onClick={log.dropOlder}>
+            Descartar rascunho
+          </Button>
+        </DraftNotice>
+      )}
       <div className="grid gap-2">
         <Label htmlFor="topic">Tópico da aula</Label>
         <Input
@@ -146,7 +183,11 @@ export function LessonLogForm({ lessonId, saved, onSaved }: LessonLogFormProps) 
           onChange={(event) => set('notesShared', event.target.value)}
         />
       </div>
-      <PrivateNotes value={draft.notesPrivate} onChange={(value) => set('notesPrivate', value)} />
+      <PrivateNotes
+        key={String(log.isRestored)}
+        value={draft.notesPrivate}
+        onChange={(value) => set('notesPrivate', value)}
+      />
       <FormError message={save.error ? errorMessage(save.error) : undefined} />
       <FormActions>
         <SubmitButton pending={save.isPending} pendingLabel="Salvando…">
@@ -157,16 +198,14 @@ export function LessonLogForm({ lessonId, saved, onSaved }: LessonLogFormProps) 
   );
 }
 
-function RestoredNotice({ onDiscard }: { onDiscard: () => void }) {
+function DraftNotice({ message, children }: { message: string; children: React.ReactNode }) {
   return (
     <div
       role="status"
       className="flex flex-wrap items-center justify-between gap-2 rounded-card border bg-white py-2 pr-2 pl-4"
     >
-      <p className="text-label">Recuperamos o que você tinha digitado.</p>
-      <Button type="button" variant="ghost" size="sm" onClick={onDiscard}>
-        Descartar rascunho
-      </Button>
+      <p className="text-label">{message}</p>
+      <div className="flex flex-wrap gap-2">{children}</div>
     </div>
   );
 }

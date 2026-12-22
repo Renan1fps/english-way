@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { expect, test, vi } from 'vitest';
 import ErrorPage from './error';
 import NotFound from './not-found';
+import TermsPage from './termos/page';
 
 test('Deve oferecer o caminho de volta numa página que não existe', () => {
   render(<NotFound />);
@@ -19,4 +20,10 @@ test('Deve registrar o erro e deixar tentar de novo', async () => {
   expect(retry).toHaveBeenCalledOnce();
   expect(log).toHaveBeenCalledWith(error);
   log.mockRestore();
+});
+
+test('Deve chamar o produto sempre no masculino', () => {
+  const { container } = render(<TermsPage />);
+
+  expect(container).toHaveTextContent('O TeacherHub é uma ferramenta de gestão');
 });

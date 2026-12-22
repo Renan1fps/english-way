@@ -9,11 +9,12 @@ import { LessonBadges } from '@/components/lessons/lesson-badges';
 import { EmptyState, ListSkeleton, LoadError } from '@/components/states/states';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';
 import { api } from '@/lib/api/client';
 import { unwrap } from '@/lib/api/errors';
 import type { components } from '@/lib/api/schema';
-import { errorMessage } from '@/lib/errors';
+import { errorMessage, teacherErrorMessage } from '@/lib/errors';
 import { formatDate } from '@/lib/format';
 import { lessonHref } from '@/lib/lessons';
 import { addDays, dayOf, endOfDay, longDayLabel, timeOf, today } from '@/lib/time';
@@ -55,13 +56,16 @@ function Makeups({ studentId, timeZone }: PanelProps) {
         <Card className="gap-0 py-0">
           <ul aria-label="Reposições" className="divide-y">
             {makeups.data?.map(({ id, expiresAt, sourceLessonStartsAt }) => (
-              <li key={id} className="grid gap-1 py-3">
-                <span className="font-medium">Vale até {formatDate(expiresAt, timeZone)}</span>
-                <span className="text-label text-muted-foreground">
-                  {sourceLessonStartsAt
-                    ? `Da aula de ${formatDate(sourceLessonStartsAt, timeZone)}`
-                    : 'Concedida por você'}
+              <li key={id} className="flex items-center justify-between gap-3 py-3">
+                <span className="grid gap-1">
+                  <span className="font-medium">Vale até {formatDate(expiresAt, timeZone)}</span>
+                  <span className="text-label text-muted-foreground">
+                    {sourceLessonStartsAt
+                      ? `Da aula de ${formatDate(sourceLessonStartsAt, timeZone)}`
+                      : 'Concedida por você'}
+                  </span>
                 </span>
+                <RemoveMakeup id={id} studentId={studentId} />
               </li>
             ))}
           </ul>
@@ -69,6 +73,31 @@ function Makeups({ studentId, timeZone }: PanelProps) {
       )}
       <GrantMakeup studentId={studentId} timeZone={timeZone} />
     </section>
+  );
+}
+
+function RemoveMakeup({ id, studentId }: { id: string; studentId: string }) {
+  const queryClient = useQueryClient();
+  const remove = useMutation({
+    mutationFn: () => unwrap(api.DELETE('/teacher/makeups/{id}', { params: { path: { id } } })),
+    onSuccess: () => toast.success('Reposição removida'),
+    // A refusal means the list is out of date, so it reloads either way.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['makeups', studentId] }),
+  });
+  return (
+    <ConfirmDialog
+      trigger={
+        <Button variant="ghost" size="sm" className="text-destructive">
+          Remover
+        </Button>
+      }
+      title="Remover esta reposição?"
+      description="O aluno não vai mais poder marcar esta reposição. Não dá para desfazer."
+      confirmLabel="Remover reposição"
+      pending={remove.isPending}
+      error={remove.error ? teacherErrorMessage(remove.error) : undefined}
+      onConfirm={() => remove.mutateAsync()}
+    />
   );
 }
 

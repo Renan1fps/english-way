@@ -76,7 +76,8 @@ const users = () => context.dataSource.getRepository(User);
 describe('POST /api/v1/teacher/students/:id/invite', () => {
   test('Deve gerar o link de 14 dias com o texto para o WhatsApp', async () => {
     const response = await teacher.post(invitePath(student.id)).expect(201);
-    const { inviteUrl, expiresAt, whatsappText, whatsappUrl } = response.body;
+    const { inviteUrl, expiresAt, whatsappText, whatsappUrl, googleEnabled } = response.body;
+    expect(googleEnabled).toBe(false);
     expect(inviteUrl).toMatch(new RegExp(`^${APP_URL}/convite/[\\w-]{20,}$`));
     expect(expiresAt).toBe(new Date(context.clock.now().getTime() + 14 * DAY_MS).toISOString());
     expect(whatsappText).toBe(
@@ -148,6 +149,8 @@ describe('GET /api/v1/auth/invites/:token', () => {
       studentName: 'Bruno Lima',
       email: 'bruno@example.com',
       hasAccount: false,
+      // The test environment has no Google credentials.
+      googleEnabled: false,
     });
   });
 

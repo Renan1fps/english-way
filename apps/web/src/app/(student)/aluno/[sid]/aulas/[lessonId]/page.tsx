@@ -4,9 +4,11 @@ import { VideoIcon } from 'lucide-react';
 import { BackLink } from '@/components/layout/back-link';
 import { CancelLesson } from '@/components/student/cancel-lesson';
 import { LessonSummary } from '@/components/student/lesson-summary';
+import { MaterialList } from '@/components/student/material-list';
 import { EmptyState } from '@/components/states/states';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { unwrap } from '@/lib/api/errors';
 import { createServerApiClient } from '@/lib/api/server';
 import { requireEnrollment, unwrapOrNotFound } from '@/lib/api/student';
 import { formatDay, formatTime } from '@/lib/format';
@@ -25,6 +27,10 @@ export default async function StudentLessonPage({ params }: PageProps) {
       params: { path: { sid, lessonId } },
     }),
   );
+  const materials = await unwrap(
+    client.GET('/student/enrollments/{sid}/materials', { params: { path: { sid } } }),
+  );
+  const ofLesson = materials.filter((material) => material.lessonId === lessonId);
   const day = formatDay(lesson.startsAt, teacherTimezone);
   const time = formatTime(lesson.startsAt, teacherTimezone);
   const isUpcoming = lesson.status === 'scheduled' && !hasEnded(lesson, new Date());
@@ -46,6 +52,14 @@ export default async function StudentLessonPage({ params }: PageProps) {
         lesson.status !== 'canceled' && (
           <EmptyState message="O resumo aparece aqui depois que o professor registrar a aula." />
         )
+      )}
+      {ofLesson.length > 0 && (
+        <section aria-labelledby="materiais" className="grid gap-2">
+          <h2 id="materiais" className="text-title">
+            Materiais da aula
+          </h2>
+          <MaterialList studentId={sid} materials={ofLesson} timeZone={teacherTimezone} />
+        </section>
       )}
       <CancelLesson
         studentId={sid}

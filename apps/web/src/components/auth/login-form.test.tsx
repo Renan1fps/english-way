@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { apiResult } from '@/test/api';
+import SignInPage from '@/app/(public)/entrar/page';
 import { LoginForm } from './login-form';
 
 const mocks = vi.hoisted(() => ({ GET: vi.fn(), POST: vi.fn(), replace: vi.fn() }));
@@ -30,6 +31,40 @@ describe('Formulário de entrada', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(message);
     expect(mocks.replace).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ['/aluno/s1/pagamentos', '/aluno/s1/pagamentos'],
+    ['//outro.test/x', '/app'],
+    ['https://outro.test', '/app'],
+    ['/\\outro.test', '/app'],
+  ])('Deve voltar ao destino %s só quando ele é do aplicativo', async (next, path) => {
+    mocks.POST.mockResolvedValue(apiResult(undefined, 204));
+    mocks.GET.mockResolvedValue(apiResult({ teacher: { id: 't' }, enrollments: [] }));
+    render(<LoginForm next={next} />);
+
+    await submit('ana@example.com', 'senha-segura');
+
+    await vi.waitFor(() => expect(mocks.replace).toHaveBeenCalledWith(path));
+  });
+
+  test('Deve levar o destino à entrada com Google', () => {
+    render(<LoginForm next="/aluno/s1" />);
+
+    expect(screen.getByRole('link', { name: 'Entrar com Google' })).toHaveAttribute(
+      'href',
+      '/api/v1/auth/google?next=%2Faluno%2Fs1',
+    );
+  });
+
+  test('Não deve oferecer conta de professor a quem ia para a área do aluno', async () => {
+    render(await SignInPage({ searchParams: Promise.resolve({ next: '/aluno/s1/aulas' }) }));
+
+    expect(
+      screen.queryByRole('link', { name: 'Criar conta de professor' }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText(/Peça o link de convite/)).toBeInTheDocument();
+    expect(screen.getByText('Entre na sua conta para continuar.')).toBeInTheDocument();
   });
 
   test('Deve traduzir o erro que o login com Google põe no endereço', () => {

@@ -1,14 +1,16 @@
-import { QueryClient } from '@tanstack/react-query';
-import { screen, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import type { LessonLog } from '@/lib/lesson-log';
 import { apiResult } from '@/test/api';
 import { renderWithQuery } from '@/test/render';
 import { LessonLogForm } from './lesson-log-form';
+import { LessonLogScreen } from './lesson-log-screen';
 
-const mocks = vi.hoisted(() => ({ PUT: vi.fn(), toast: vi.fn(), warning: vi.fn() }));
-vi.mock('@/lib/api/client', () => ({ api: { PUT: mocks.PUT } }));
+const mocks = vi.hoisted(() => ({ GET: vi.fn(), PUT: vi.fn(), toast: vi.fn(), warning: vi.fn() }));
+vi.mock('@/lib/api/client', () => ({ api: { GET: mocks.GET, PUT: mocks.PUT } }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('sonner', () => ({
   toast: { success: mocks.toast, warning: mocks.warning, error: mocks.toast },
 }));
@@ -100,6 +102,64 @@ describe('Registro da aula', () => {
     expect(screen.getByRole('list', { name: 'Vocabulário' })).toHaveTextContent('give up');
     await userEvent.click(screen.getByRole('button', { name: 'Descartar rascunho' }));
     expect(screen.getByRole('textbox', { name: 'Tópico da aula' })).toHaveValue('');
+  });
+
+  const savedLog = (topic: string, updatedAt: string): LessonLog => ({
+    lessonId: 'l1',
+    topic,
+    homework: null,
+    homeworkShared: true,
+    notesShared: null,
+    notesPrivate: null,
+    updatedAt,
+    items: [],
+  });
+  const topic = () => screen.getByRole('textbox', { name: 'Tópico da aula' });
+
+  test('Não deve pôr um rascunho antigo sobre um registro salvo depois', async () => {
+    const phone = renderForm(savedLog('Food', '2027-01-12T13:00:00Z'));
+    await userEvent.clear(topic());
+    await userEvent.type(topic(), 'Food, pela metade');
+    phone.unmount();
+
+    renderForm(savedLog('Food and drinks', '2027-01-12T18:00:00Z'));
+
+    expect(topic()).toHaveValue('Food and drinks');
+    await userEvent.click(screen.getByRole('button', { name: 'Usar o rascunho' }));
+    expect(topic()).toHaveValue('Food, pela metade');
+  });
+
+  test('Deve permitir descartar o rascunho antigo sem tocar na versão salva', async () => {
+    window.localStorage.setItem(
+      'th:log-draft:l1',
+      JSON.stringify({ savedAt: null, draft: { topic: 'velho', items: [], entries: {} } }),
+    );
+    renderForm(savedLog('Food', '2027-01-12T18:00:00Z'));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Descartar rascunho' }));
+
+    expect(topic()).toHaveValue('Food');
+    expect(window.localStorage.getItem('th:log-draft:l1')).toBeNull();
+  });
+
+  test('Deve começar da versão lida agora, e não da que estava em cache', async () => {
+    mocks.GET.mockImplementation((path: string) =>
+      Promise.resolve(
+        apiResult(
+          path === '/teacher/lessons' ? [] : savedLog('Versão nova', '2027-01-12T18:00:00Z'),
+        ),
+      ),
+    );
+    const client = new QueryClient();
+    client.setQueryData(['lesson-log', 'l1'], savedLog('Versão velha', '2027-01-12T13:00:00Z'));
+
+    render(
+      <QueryClientProvider client={client}>
+        <LessonLogScreen id="l1" timeZone="America/Sao_Paulo" />
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByDisplayValue('Versão nova')).toBeInTheDocument();
   });
 
   test('Deve manter o rascunho e mostrar o erro quando a API recusa', async () => {

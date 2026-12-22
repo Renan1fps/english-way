@@ -54,7 +54,7 @@ export function InstallHint() {
         </p>
       ) : (
         <>
-          <p>Instale a TeacherHub no seu celular e abra direto da tela inicial.</p>
+          <p>Instale o TeacherHub no seu celular e abra direto da tela inicial.</p>
           <Button
             variant="outline"
             className="justify-self-start"

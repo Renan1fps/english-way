@@ -10,15 +10,8 @@ import { z } from 'zod';
 import { FormError, SubmitButton } from '@/components/form/form-parts';
 import { Button } from '@/components/ui/button';
 import { Form } from '@/components/ui/form';
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from '@/components/ui/sheet';
+import { FormSheet } from '@/components/ui/form-sheet';
+import { SheetFooter } from '@/components/ui/sheet';
 import { api } from '@/lib/api/client';
 import { unwrap } from '@/lib/api/errors';
 import { teacherErrorMessage } from '@/lib/errors';
@@ -34,18 +27,15 @@ type RescheduleProps = { lesson: Lesson; timeZone: string };
 export function RescheduleSheet({ lesson, timeZone }: RescheduleProps) {
   const [isOpen, setIsOpen] = React.useState(false);
   return (
-    <Sheet open={isOpen} onOpenChange={setIsOpen}>
-      <SheetTrigger asChild>
-        <Button variant="outline">Remarcar</Button>
-      </SheetTrigger>
-      <SheetContent className="w-full max-w-none sm:max-w-md">
-        <SheetHeader>
-          <SheetTitle>Remarcar aula</SheetTitle>
-          <SheetDescription>Os horários são os do seu fuso.</SheetDescription>
-        </SheetHeader>
-        <RescheduleForm lesson={lesson} timeZone={timeZone} onSaved={() => setIsOpen(false)} />
-      </SheetContent>
-    </Sheet>
+    <FormSheet
+      open={isOpen}
+      onOpenChange={setIsOpen}
+      trigger={<Button variant="outline">Remarcar</Button>}
+      title="Remarcar aula"
+      description="Os horários são os do seu fuso."
+    >
+      <RescheduleForm lesson={lesson} timeZone={timeZone} onSaved={() => setIsOpen(false)} />
+    </FormSheet>
   );
 }
 

@@ -4389,6 +4389,38 @@
         ]
       }
     },
+    "/teacher/onboarding": {
+      "get": {
+        "operationId": "OnboardingController_read",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          },
+          "403": {
+            "description": "NOT_A_TEACHER"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "teacher"
+        ]
+      }
+    },
     "/dev/jobs/{name}": {
       "post": {
         "operationId": "DevJobsController_run",
@@ -4963,13 +4995,18 @@
           "whatsappUrl": {
             "type": "string",
             "format": "uri"
+          },
+          "googleEnabled": {
+            "type": "boolean",
+            "description": "Google sign-in is configured"
           }
         },
         "required": [
           "inviteUrl",
           "expiresAt",
           "whatsappText",
-          "whatsappUrl"
+          "whatsappUrl",
+          "googleEnabled"
         ]
       },
       "InvitePreviewDto": {
@@ -4989,13 +5026,18 @@
           "hasAccount": {
             "type": "boolean",
             "description": "A user with the student email already exists"
+          },
+          "googleEnabled": {
+            "type": "boolean",
+            "description": "Google sign-in is configured"
           }
         },
         "required": [
           "teacherName",
           "studentName",
           "email",
-          "hasAccount"
+          "hasAccount",
+          "googleEnabled"
         ]
       },
       "AcceptInviteDto": {
@@ -7427,6 +7469,23 @@
         },
         "required": [
           "password"
+        ]
+      },
+      "OnboardingDto": {
+        "type": "object",
+        "properties": {
+          "hasContracts": {
+            "type": "boolean",
+            "description": "There is an active contract"
+          },
+          "hasInvites": {
+            "type": "boolean",
+            "description": "A student was invited to the student area"
+          }
+        },
+        "required": [
+          "hasContracts",
+          "hasInvites"
         ]
       }
     }

@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: 'Termos de uso' };
 const SECTIONS = [
   {
     title: 'O serviço',
-    body: 'A TeacherHub é uma ferramenta de gestão para professores de inglês independentes e seus alunos.',
+    body: 'O TeacherHub é uma ferramenta de gestão para professores de inglês independentes e seus alunos.',
   },
   {
     title: 'Sua responsabilidade',

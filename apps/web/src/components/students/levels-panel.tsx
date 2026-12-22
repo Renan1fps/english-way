@@ -17,6 +17,7 @@ import { unwrap } from '@/lib/api/errors';
 import { errorMessage } from '@/lib/errors';
 import { formatDate } from '@/lib/format';
 import { CEFR_LEVELS, type CefrLevel } from '@/lib/students';
+import { today } from '@/lib/time';
 import { NOTE_MAX_LENGTH } from '@/lib/validation';
 
 type LevelsPanelProps = { studentId: string; timeZone: string };
@@ -29,7 +30,7 @@ export function LevelsPanel({ studentId, timeZone }: LevelsPanelProps) {
   });
   return (
     <div className="grid gap-6">
-      <LevelForm studentId={studentId} />
+      <LevelForm studentId={studentId} timeZone={timeZone} />
       <section aria-labelledby="historico" className="grid gap-3">
         <h2 id="historico" className="text-title">
           Histórico
@@ -69,15 +70,12 @@ const levelSchema = z.object({
 
 type LevelValues = z.infer<typeof levelSchema>;
 
-// The calendar date on this device, as YYYY-MM-DD.
-const today = () => new Intl.DateTimeFormat('en-CA').format(new Date());
-
-function LevelForm({ studentId }: { studentId: string }) {
+function LevelForm({ studentId, timeZone }: LevelsPanelProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const form = useForm<LevelValues>({
     resolver: zodResolver(levelSchema),
-    defaultValues: { cefrLevel: '', assessedOn: today(), note: '' },
+    defaultValues: { cefrLevel: '', assessedOn: today(timeZone), note: '' },
   });
   const add = useMutation({
     mutationFn: ({ cefrLevel, assessedOn, note }: LevelValues) =>

@@ -34,12 +34,14 @@ test.each([
   remove.mockResolvedValue(apiResult(undefined, 204));
   const assign = vi.fn();
   vi.stubGlobal('location', { ...window.location, assign });
+  window.localStorage.setItem('th:log-draft:l1', 'nota privada');
   renderWithQuery(<PrivacySection role={role} />);
 
   await confirmWith('minha-senha');
 
   expect(remove).toHaveBeenCalledWith(path, { body: { password: 'minha-senha' } });
   await vi.waitFor(() => expect(assign).toHaveBeenCalledWith('/'));
+  expect(window.localStorage.getItem('th:log-draft:l1')).toBeNull();
   vi.unstubAllGlobals();
 });
 

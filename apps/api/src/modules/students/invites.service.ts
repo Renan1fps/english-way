@@ -84,7 +84,18 @@ export class InvitesService {
       inviteText({ studentName: student.name, link: inviteUrl }),
       student.phone,
     );
-    return { inviteUrl, expiresAt, whatsappText: share.text, whatsappUrl: share.whatsappUrl };
+    return {
+      ...{ inviteUrl, expiresAt, googleEnabled: this.config.google !== null },
+      ...{ whatsappText: share.text, whatsappUrl: share.whatsappUrl },
+    };
+  }
+
+  /** Whether the teacher ever invited a student. An account linked to one came from an invite. */
+  async hasInvited(teacherId: string): Promise<boolean> {
+    const students = new TenantRepository(this.dataSource.getRepository(Student));
+    const found = await students.find(teacherId, { select: { id: true, userId: true } });
+    if (found.some(({ userId }) => userId)) return true;
+    return this.auth.hasInvite(found.map(({ id }) => id));
   }
 
   async preview(token: string): Promise<InvitePreviewDto> {
@@ -100,6 +111,7 @@ export class InvitesService {
       studentName: student.name,
       email: student.email,
       hasAccount: Boolean(account),
+      googleEnabled: this.config.google !== null,
     };
   }
 

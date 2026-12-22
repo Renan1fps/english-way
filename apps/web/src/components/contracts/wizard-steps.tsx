@@ -20,6 +20,8 @@ export type StepProps = {
   draft: ContractDraft;
   errors: DraftErrors;
   onChange: (changes: Partial<ContractDraft>) => void;
+  // An existing contract keeps its type, pack size and start.
+  isEditing?: boolean;
 };
 
 type FieldProps = {
@@ -91,7 +93,7 @@ const PRICE_LABELS: Record<ContractType, string> = {
   per_lesson: 'Valor por aula (R$)',
 };
 
-function PriceStep({ draft, errors, onChange }: StepProps) {
+function PriceStep({ draft, errors, onChange, isEditing }: StepProps) {
   return (
     <>
       <Field label={PRICE_LABELS[draft.type]} error={errors.price}>
@@ -101,7 +103,7 @@ function PriceStep({ draft, errors, onChange }: StepProps) {
           onChange={(event) => onChange({ price: event.target.value })}
         />
       </Field>
-      {draft.type === 'pack' && (
+      {draft.type === 'pack' && !isEditing && (
         <Field label="Aulas no pacote" error={errors.lessonsPerPack}>
           <Input
             inputMode="numeric"
@@ -166,16 +168,18 @@ function BillingStep({ draft, errors, onChange }: StepProps) {
   );
 }
 
-function PeriodStep({ draft, errors, onChange }: StepProps) {
+function PeriodStep({ draft, errors, onChange, isEditing }: StepProps) {
   return (
     <>
-      <Field label="Início" error={errors.startsOn}>
-        <Input
-          type="date"
-          value={draft.startsOn}
-          onChange={(event) => onChange({ startsOn: event.target.value })}
-        />
-      </Field>
+      {!isEditing && (
+        <Field label="Início" error={errors.startsOn}>
+          <Input
+            type="date"
+            value={draft.startsOn}
+            onChange={(event) => onChange({ startsOn: event.target.value })}
+          />
+        </Field>
+      )}
       <Field label="Fim (opcional)" error={errors.endsOn}>
         <Input
           type="date"

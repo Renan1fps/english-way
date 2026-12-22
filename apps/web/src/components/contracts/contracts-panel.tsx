@@ -1,22 +1,12 @@
 'use client';
 
 import * as React from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { PlusIcon } from 'lucide-react';
 import { EmptyState, ListSkeleton, LoadError } from '@/components/states/states';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from '@/components/ui/sheet';
-import { api } from '@/lib/api/client';
-import { unwrap } from '@/lib/api/errors';
+import { FormSheet } from '@/components/ui/form-sheet';
 import {
   COLLECTION_LABELS,
   CONTRACT_STATUS_LABELS,
@@ -28,18 +18,17 @@ import {
 import { shortDate, today } from '@/lib/time';
 import { ContractWizard } from './contract-wizard';
 import { CreditsLedger } from './credits-ledger';
+import { EditContractSheet } from './edit-contract-sheet';
+import { EndContractDialog } from './end-contract-dialog';
 import { PackDialog } from './pack-dialog';
 import { PauseDialog } from './pause-dialog';
+import { useContracts } from './queries';
 
 type ContractsPanelProps = { studentId: string; timeZone: string };
 
 export function ContractsPanel({ studentId, timeZone }: ContractsPanelProps) {
   const currentDay = today(timeZone);
-  const contracts = useQuery({
-    queryKey: ['contracts', studentId],
-    queryFn: () =>
-      unwrap(api.GET('/teacher/students/{id}/contracts', { params: { path: { id: studentId } } })),
-  });
+  const contracts = useContracts({ studentId });
   return (
     <div className="grid grid-cols-1 gap-6">
       <div className="grid gap-3">
@@ -67,25 +56,24 @@ export function ContractsPanel({ studentId, timeZone }: ContractsPanelProps) {
 function NewContractSheet({ studentId, currentDay }: { studentId: string; currentDay: string }) {
   const [isOpen, setIsOpen] = React.useState(false);
   return (
-    <Sheet open={isOpen} onOpenChange={setIsOpen}>
-      <SheetTrigger asChild>
+    <FormSheet
+      open={isOpen}
+      onOpenChange={setIsOpen}
+      trigger={
         <Button variant="outline" size="sm" className="justify-self-start">
           <PlusIcon aria-hidden="true" />
           Novo contrato
         </Button>
-      </SheetTrigger>
-      <SheetContent className="w-full max-w-none sm:max-w-md">
-        <SheetHeader>
-          <SheetTitle>Novo contrato</SheetTitle>
-          <SheetDescription>Você confere tudo antes de criar.</SheetDescription>
-        </SheetHeader>
-        <ContractWizard
-          studentId={studentId}
-          startsOn={currentDay}
-          onCreated={() => setIsOpen(false)}
-        />
-      </SheetContent>
-    </Sheet>
+      }
+      title="Novo contrato"
+      description="Você confere tudo antes de criar."
+    >
+      <ContractWizard
+        studentId={studentId}
+        startsOn={currentDay}
+        onCreated={() => setIsOpen(false)}
+      />
+    </FormSheet>
   );
 }
 
@@ -115,6 +103,8 @@ function ContractCard({ contract, currentDay }: { contract: Contract; currentDay
         <div className="flex flex-wrap gap-2">
           {type === 'pack' && <PackDialog contract={contract} currentDay={currentDay} />}
           <PauseDialog contract={contract} currentDay={currentDay} />
+          <EditContractSheet contract={contract} />
+          <EndContractDialog contract={contract} />
         </div>
       )}
     </Card>

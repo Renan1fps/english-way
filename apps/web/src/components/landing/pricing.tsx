@@ -6,15 +6,17 @@ import { SignUpButton } from './cta';
 import { Reveal } from './reveal';
 import styles from './landing.module.css';
 
-// Plan names, limits and prices are still open (PRD), so no limit or price is published.
+// Prices decided by the product owner. Profissional is the plan the API sells by default.
 const PLANS = [
   {
     name: 'Início',
+    price: 'R$ 29,90',
     audience: 'Para quem está começando',
     features: ['Agenda e registro de aula', 'Área do aluno', 'Regras de cancelamento'],
   },
   {
     name: 'Profissional',
+    price: 'R$ 49,90',
     audience: 'Para quem já tem a agenda cheia',
     features: [
       'Tudo do Início',
@@ -27,6 +29,7 @@ const PLANS = [
   },
   {
     name: 'Sem limite',
+    price: 'R$ 89,90',
     audience: 'Para quem não quer contar alunos',
     features: ['Tudo do Profissional', 'Alunos ilimitados'],
   },
@@ -34,7 +37,7 @@ const PLANS = [
 
 type Plan = (typeof PLANS)[number];
 
-function PlanCard({ name, audience, features, recommended }: Plan) {
+function PlanCard({ name, price, audience, features, recommended }: Plan) {
   const muted = recommended ? 'text-on-blue' : 'text-gray-text';
   return (
     <article
@@ -54,7 +57,8 @@ function PlanCard({ name, audience, features, recommended }: Plan) {
           recommended && 'border-white/30',
         )}
       >
-        R$ 00<span className={cn('ml-1 text-title font-medium', muted)}>/mês</span>
+        {price}
+        <span className={cn('ml-1 text-title font-medium', muted)}>/mês</span>
       </p>
       <SignUpButton variant={recommended ? 'inverse' : 'default'} className="w-full" />
       <ul className="mt-5">
@@ -80,8 +84,7 @@ export function Pricing() {
           Um preço por mês. Zero comissão.
         </h2>
         <p className="mt-3.5 max-w-[560px] text-title font-normal text-gray-text">
-          O que o aluno paga é seu. O TeacherHub não fica com comissão. Os planos e os valores ainda
-          estão sendo definidos.
+          O que o aluno paga é seu. O TeacherHub não fica com comissão.
         </p>
         <Reveal className={styles.plans}>
           {PLANS.map((plan) => (

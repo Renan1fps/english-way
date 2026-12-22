@@ -1220,6 +1220,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/teacher/onboarding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["OnboardingController_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/dev/jobs/{name}": {
         parameters: {
             query?: never;
@@ -1412,6 +1428,8 @@ export interface components {
             whatsappText: string;
             /** Format: uri */
             whatsappUrl: string;
+            /** @description Google sign-in is configured */
+            googleEnabled: boolean;
         };
         InvitePreviewDto: {
             teacherName: string;
@@ -1420,6 +1438,8 @@ export interface components {
             email: string | null;
             /** @description A user with the student email already exists */
             hasAccount: boolean;
+            /** @description Google sign-in is configured */
+            googleEnabled: boolean;
         };
         AcceptInviteDto: {
             /**
@@ -2152,6 +2172,12 @@ export interface components {
         DeleteAccountDto: {
             /** @description The current password, to confirm */
             password: string;
+        };
+        OnboardingDto: {
+            /** @description There is an active contract */
+            hasContracts: boolean;
+            /** @description A student was invited to the student area */
+            hasInvites: boolean;
         };
     };
     responses: never;
@@ -6447,6 +6473,39 @@ export interface operations {
             };
             /** @description UNAUTHENTICATED */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OnboardingController_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OnboardingDto"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NOT_A_TEACHER */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

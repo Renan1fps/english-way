@@ -19,15 +19,8 @@ import { refreshLessons } from '@/components/lessons/queries';
 import { useStudents } from '@/components/students/queries';
 import { Button } from '@/components/ui/button';
 import { Form } from '@/components/ui/form';
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from '@/components/ui/sheet';
+import { FormSheet } from '@/components/ui/form-sheet';
+import { SheetFooter } from '@/components/ui/sheet';
 import { api } from '@/lib/api/client';
 import { unwrap } from '@/lib/api/errors';
 import { CONTRACT_TYPE_LABELS } from '@/lib/contracts';
@@ -47,21 +40,20 @@ type NewLessonSheetProps = { timeZone: string; day: string };
 export function NewLessonSheet({ timeZone, day }: NewLessonSheetProps) {
   const [isOpen, setIsOpen] = React.useState(false);
   return (
-    <Sheet open={isOpen} onOpenChange={setIsOpen}>
-      <SheetTrigger asChild>
+    <FormSheet
+      open={isOpen}
+      onOpenChange={setIsOpen}
+      trigger={
         <Button size="sm">
           <PlusIcon aria-hidden="true" />
           Nova aula
         </Button>
-      </SheetTrigger>
-      <SheetContent className="w-full max-w-none sm:max-w-md">
-        <SheetHeader>
-          <SheetTitle>Nova aula</SheetTitle>
-          <SheetDescription>Uma aula avulsa, fora dos horários fixos.</SheetDescription>
-        </SheetHeader>
-        <NewLessonForm timeZone={timeZone} day={day} onCreated={() => setIsOpen(false)} />
-      </SheetContent>
-    </Sheet>
+      }
+      title="Nova aula"
+      description="Uma aula avulsa, fora dos horários fixos."
+    >
+      <NewLessonForm timeZone={timeZone} day={day} onCreated={() => setIsOpen(false)} />
+    </FormSheet>
   );
 }
 

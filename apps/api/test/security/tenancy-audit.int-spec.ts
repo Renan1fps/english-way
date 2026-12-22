@@ -199,6 +199,7 @@ const PROBES: Record<string, Probe> = {
 const OWN = 'Acts only on the signed-in teacher; it takes no id of another record';
 const ALLOWLIST: Record<string, string> = {
   'GET /teacher/profile': OWN,
+  'GET /teacher/onboarding': `${OWN}; test/onboarding checks that tenants do not mix`,
   'PATCH /teacher/profile': OWN,
   'GET /teacher/policy': OWN,
   'PUT /teacher/policy': OWN,

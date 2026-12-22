@@ -114,7 +114,8 @@ pattern, logo, mascot, copy or images.
 
 The approved look of the landing page and dashboard, with its animations, is in
 [docs/design/landing-preview.html](docs/design/landing-preview.html). Match its layout and
-motion, but rebuild it with real components. Its students, prices and plans are placeholders.
+motion, but rebuild it with real components. Its students, prices and plans are placeholders;
+the published prices are the ones under Pricing.
 
 **Key Characteristics:**
 
@@ -230,8 +231,9 @@ The screens drawn on the landing page follow the preview at their own small scal
   and the status or value on the right.
 - **Pricing:** three white cards on `canvas`, the recommended one in `blue`, taller and
   with a white button. Each has a name, who it is for, price per month, one button and a
-  short feature list. Plan names, limits and prices are still open in the PRD: use
-  "R$ 00" until the product owner decides, and never publish invented prices.
+  short feature list. The product owner set the monthly prices: Início R$ 29,90, Profissional
+  R$ 49,90 (recommended, and the plan the API sells by default) and Sem limite R$ 89,90. Change
+  them only on the owner's decision, and never publish invented prices.
 - **Metric tiles:** at most two on the teacher's phone home, always below the now card.
 - **Correction:** the student's sentence struck through in `gray-text`, with the corrected
   sentence in `black`, weight 600, below it. Use `<del>` and `<ins>`.

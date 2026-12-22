@@ -3,18 +3,28 @@ import Link from 'next/link';
 import { ChevronRightIcon, CircleCheckIcon, CircleIcon } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 
-export type OnboardingState = { hasStudents: boolean; hasPolicy: boolean };
+export type OnboardingState = {
+  hasStudents: boolean;
+  hasPolicy: boolean;
+  hasAvailability: boolean;
+  hasContracts: boolean;
+  hasInvites: boolean;
+};
 
 type Step = { label: string; href: string; done: boolean };
 
-// Contracts and invites have nothing in the API to tell whether they were done, so they are never
-// ticked here.
-function stepsFor({ hasStudents, hasPolicy }: OnboardingState): Step[] {
+function stepsFor(state: OnboardingState): Step[] {
+  const settings = '/app/configuracoes';
   return [
-    { label: 'Importar alunos', href: '/app/alunos/importar', done: hasStudents },
-    { label: 'Configurar política', href: '/app/configuracoes/politica', done: hasPolicy },
-    { label: 'Criar contratos', href: '/app/alunos', done: false },
-    { label: 'Enviar convites', href: '/app/alunos', done: false },
+    { label: 'Importar alunos', href: '/app/alunos/importar', done: state.hasStudents },
+    { label: 'Configurar política', href: `${settings}/politica`, done: state.hasPolicy },
+    {
+      label: 'Definir disponibilidade',
+      href: `${settings}/disponibilidade`,
+      done: state.hasAvailability,
+    },
+    { label: 'Criar contratos', href: '/app/alunos', done: state.hasContracts },
+    { label: 'Enviar convites', href: '/app/alunos', done: state.hasInvites },
   ];
 }
 

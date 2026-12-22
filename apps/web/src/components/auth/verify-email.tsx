@@ -11,7 +11,9 @@ import { unwrap } from '@/lib/api/errors';
 import { errorMessage } from '@/lib/errors';
 
 // Confirmed by a click, not on load: the token works once, and link scanners open pages.
-export function VerifyEmail({ token }: { token: string }) {
+type VerifyEmailProps = { token: string; newLink: React.ReactNode };
+
+export function VerifyEmail({ token, newLink }: VerifyEmailProps) {
   const verify = useMutation({
     mutationFn: () => unwrap(api.POST('/auth/email/verify', { body: { token } })),
     onSuccess: () => toast.success('E-mail confirmado'),
@@ -31,6 +33,7 @@ export function VerifyEmail({ token }: { token: string }) {
   return (
     <div className="grid gap-4">
       <FormError message={verify.error ? errorMessage(verify.error) : undefined} />
+      {verify.isError && newLink}
       <Button onClick={() => verify.mutate()} disabled={verify.isPending}>
         {verify.isPending ? 'Confirmando…' : 'Confirmar e-mail'}
       </Button>

@@ -79,6 +79,10 @@ export class AuthService {
     return this.tokens.revokeInvites(studentId, manager);
   }
 
+  hasInvite(studentIds: string[]): Promise<boolean> {
+    return this.tokens.hasInvite(studentIds);
+  }
+
   revokeAllSessions(userId: string, manager?: EntityManager): Promise<void> {
     return this.sessions.revokeAll(userId, manager);
   }

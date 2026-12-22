@@ -1,5 +1,6 @@
 // The lesson log as it is typed: its draft in this browser, and the body sent to the API.
 import type { components } from '@/lib/api/schema';
+import { withStorage } from '@/lib/local-data';
 
 export type LessonLog = components['schemas']['LessonLogDto'];
 type SaveLessonLog = components['schemas']['SaveLessonLogDto'];
@@ -85,26 +86,21 @@ export function toBody(draft: LogDraft): SaveLessonLog {
   };
 }
 
-// Storage can be full or blocked (private browsing). The log still saves to the API, so a
-// failure here only costs the draft or the measurement.
-function withStorage<T>(work: (storage: Storage) => T): T | null {
-  try {
-    return work(window.localStorage);
-  } catch (error) {
-    console.warn('Armazenamento local indisponível', error);
-    return null;
-  }
-}
+/** A draft and the saved log it was typed over: `savedAt` is null when there was none. */
+export type StoredDraft = { savedAt: string | null; draft: LogDraft };
 
-export function readDraft(lessonId: string): LogDraft | null {
+export function readDraft(lessonId: string): StoredDraft | null {
   return withStorage((storage) => {
-    const saved = storage.getItem(DRAFT_PREFIX + lessonId);
-    return saved ? (JSON.parse(saved) as LogDraft) : null;
+    const text = storage.getItem(DRAFT_PREFIX + lessonId);
+    if (!text) return null;
+    const stored = JSON.parse(text) as StoredDraft | LogDraft;
+    // A draft from before versions were kept is only current when nothing was saved.
+    return 'draft' in stored ? stored : { savedAt: null, draft: stored };
   });
 }
 
-export function writeDraft(lessonId: string, draft: LogDraft): void {
-  withStorage((storage) => storage.setItem(DRAFT_PREFIX + lessonId, JSON.stringify(draft)));
+export function writeDraft(lessonId: string, stored: StoredDraft): void {
+  withStorage((storage) => storage.setItem(DRAFT_PREFIX + lessonId, JSON.stringify(stored)));
 }
 
 export function clearDraft(lessonId: string): void {

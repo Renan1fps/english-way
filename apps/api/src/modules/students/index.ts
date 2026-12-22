@@ -5,6 +5,7 @@ export { EnrollmentGuard } from './enrollment.guard';
 export { EnrollmentsService } from './enrollments.service';
 export { CEFR_LEVELS } from './entities/student.entity';
 export type { CefrLevel, StudentStatus } from './entities/student.entity';
+export { InvitesService } from './invites.service';
 export { LevelDto } from './dto/level.dto';
 export { LevelsService } from './levels.service';
 export { StudentsModule } from './students.module';

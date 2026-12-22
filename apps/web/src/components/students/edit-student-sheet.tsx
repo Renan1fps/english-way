@@ -5,25 +5,20 @@ import { useRouter } from 'next/navigation';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { PencilIcon } from 'lucide-react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { endContract, refreshContracts, useContracts } from '@/components/contracts/queries';
 import { SelectField, TextareaField, TextField } from '@/components/form/fields';
 import { FormError, SubmitButton } from '@/components/form/form-parts';
 import { Button } from '@/components/ui/button';
 import { Form } from '@/components/ui/form';
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from '@/components/ui/sheet';
+import { FormSheet } from '@/components/ui/form-sheet';
+import { SheetFooter } from '@/components/ui/sheet';
 import { api } from '@/lib/api/client';
 import { unwrap } from '@/lib/api/errors';
-import { errorMessage } from '@/lib/errors';
+import { CONTRACT_TYPE_LABELS, type Contract } from '@/lib/contracts';
+import { teacherErrorMessage } from '@/lib/errors';
 import { formatPhone, STATUS_LABELS, type Student, type StudentStatus } from '@/lib/students';
 import {
   GOALS_MAX_LENGTH,
@@ -47,21 +42,20 @@ type EditValues = z.infer<typeof editSchema>;
 export function EditStudentSheet({ student }: { student: Student }) {
   const [isOpen, setIsOpen] = React.useState(false);
   return (
-    <Sheet open={isOpen} onOpenChange={setIsOpen}>
-      <SheetTrigger asChild>
+    <FormSheet
+      open={isOpen}
+      onOpenChange={setIsOpen}
+      trigger={
         <Button variant="outline">
           <PencilIcon aria-hidden="true" />
           Editar aluno
         </Button>
-      </SheetTrigger>
-      <SheetContent className="w-full max-w-none sm:max-w-md">
-        <SheetHeader>
-          <SheetTitle>Editar aluno</SheetTitle>
-          <SheetDescription>Arquivar tira o aluno da sua lista de ativos.</SheetDescription>
-        </SheetHeader>
-        <EditStudentForm student={student} onSaved={() => setIsOpen(false)} />
-      </SheetContent>
-    </Sheet>
+      }
+      title="Editar aluno"
+      description="Arquivar tira o aluno da sua lista de ativos."
+    >
+      <EditStudentForm student={student} onSaved={() => setIsOpen(false)} />
+    </FormSheet>
   );
 }
 
@@ -79,17 +73,23 @@ function toPatch({ name, email, phone, taxId, status, goals }: EditValues) {
 
 type EditFormProps = { student: Student; onSaved: () => void };
 
+type StudentSave = { values: EditValues; toEnd: Contract[] };
+
 function useUpdateStudent({ student, onSaved }: EditFormProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (values: EditValues) =>
-      unwrap(
+    // The contracts end first: if one fails, the student stays active and the teacher sees why.
+    mutationFn: async ({ values, toEnd }: StudentSave) => {
+      for (const contract of toEnd) await endContract(contract.id);
+      return unwrap(
         api.PATCH('/teacher/students/{id}', {
           params: { path: { id: student.id } },
           body: toPatch(values),
         }),
-      ),
+      );
+    },
+    onSettled: () => refreshContracts(queryClient, student.id),
     onSuccess: async () => {
       toast.success('Aluno salvo');
       onSaved();
@@ -110,15 +110,20 @@ function EditStudentForm(props: EditFormProps) {
     },
   });
   const save = useUpdateStudent(props);
+  const chosenStatus = useWatch({ control: form.control, name: 'status' });
+  const isArchiving = chosenStatus === 'archived';
+  const contracts = useContracts({ studentId: props.student.id, enabled: isArchiving });
+  const active = contracts.data?.filter((contract) => contract.status === 'active') ?? [];
+  const [shouldEnd, setShouldEnd] = React.useState(true);
+  const submit = (values: EditValues) => {
+    const toEnd = isArchiving && shouldEnd ? active : [];
+    return save.mutateAsync({ values, toEnd }).catch(() => undefined);
+  };
   return (
     <Form {...form}>
-      <form
-        noValidate
-        onSubmit={form.handleSubmit((values) => save.mutateAsync(values).catch(() => undefined))}
-        className="flex flex-1 flex-col"
-      >
+      <form noValidate onSubmit={form.handleSubmit(submit)} className="flex flex-1 flex-col">
         <div className="grid gap-4 px-4">
-          <FormError message={save.error ? errorMessage(save.error) : undefined} />
+          <FormError message={save.error ? teacherErrorMessage(save.error) : undefined} />
           <TextField control={form.control} name="name" label="Nome" autoComplete="off" />
           <SelectField control={form.control} name="status" label="Situação">
             {Object.entries(STATUS_LABELS).map(([value, label]) => (
@@ -127,6 +132,12 @@ function EditStudentForm(props: EditFormProps) {
               </option>
             ))}
           </SelectField>
+          {isArchiving && contracts.isError && (
+            <FormError message="Não conseguimos conferir os contratos deste aluno. Se houver algum ativo, as cobranças continuam." />
+          )}
+          {isArchiving && active.length > 0 && (
+            <ActiveContracts contracts={active} shouldEnd={shouldEnd} onChange={setShouldEnd} />
+          )}
           <TextField control={form.control} name="email" label="E-mail (opcional)" type="email" />
           <TextField control={form.control} name="phone" label="WhatsApp (opcional)" type="tel" />
           <TextareaField control={form.control} name="goals" label="Objetivos (opcional)" />
@@ -139,11 +150,47 @@ function EditStudentForm(props: EditFormProps) {
           />
         </div>
         <SheetFooter className="sticky bottom-0 bg-popover">
-          <SubmitButton pending={save.isPending} pendingLabel="Salvando…">
+          <SubmitButton
+            pending={save.isPending}
+            pendingLabel="Salvando…"
+            disabled={save.isPending || (isArchiving && contracts.isPending)}
+          >
             Salvar alterações
           </SubmitButton>
         </SheetFooter>
       </form>
     </Form>
+  );
+}
+
+type ActiveContractsProps = {
+  contracts: Contract[];
+  shouldEnd: boolean;
+  onChange: (shouldEnd: boolean) => void;
+};
+
+// Archiving alone stops nothing: the contracts keep charging and filling the agenda.
+function ActiveContracts({ contracts, shouldEnd, onChange }: ActiveContractsProps) {
+  const names = contracts.map(({ type }) => CONTRACT_TYPE_LABELS[type]).join(', ');
+  return (
+    <div role="group" aria-label="Contratos ativos" className="grid gap-2 rounded-card border p-4">
+      <p className="wrap-anywhere">
+        Este aluno tem contrato ativo: <span className="font-medium">{names}</span>.
+      </p>
+      <label className="flex min-h-11 items-center gap-3">
+        <input
+          type="checkbox"
+          className="size-5 shrink-0 accent-blue"
+          checked={shouldEnd}
+          onChange={(event) => onChange(event.target.checked)}
+        />
+        Encerrar ao arquivar
+      </label>
+      <p className="text-label text-muted-foreground">
+        {shouldEnd
+          ? 'As aulas fixas depois de hoje saem da agenda e não há cobranças dos meses seguintes.'
+          : 'Atenção: as cobranças e as aulas fixas continuam mesmo com o aluno arquivado.'}
+      </p>
+    </div>
   );
 }

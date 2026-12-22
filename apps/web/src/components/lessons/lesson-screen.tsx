@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ArrowRightIcon, VideoIcon } from 'lucide-react';
 import { BackLink } from '@/components/layout/back-link';
 import { useLessonLog } from '@/components/lesson-log/queries';
+import { MaterialsPanel } from '@/components/materials/materials-panel';
 import { ShareWhatsAppButton } from '@/components/sharing/share-whatsapp-button';
 import { EmptyState, ListSkeleton, LoadError } from '@/components/states/states';
 import { Button } from '@/components/ui/button';
@@ -13,6 +14,7 @@ import { hasStarted, isLoggable, lessonHref, type Lesson } from '@/lib/lessons';
 import { dayOf, longDayLabel, timeOf } from '@/lib/time';
 import { CancelLessonDialog } from './cancel-lesson-dialog';
 import { LessonBadges } from './lesson-badges';
+import { NoShowButton } from './no-show-button';
 import { useAttendance, useLesson } from './queries';
 import { RescheduleSheet } from './reschedule-sheet';
 
@@ -89,6 +91,12 @@ function LessonDetails({ lesson, timeZone }: DetailsProps) {
       </div>
       <LessonSharing lesson={lesson} />
       <LessonActions lesson={lesson} timeZone={timeZone} />
+      <section aria-labelledby="materiais" className="grid gap-3">
+        <h2 id="materiais" className="text-title">
+          Materiais da aula
+        </h2>
+        <MaterialsPanel timeZone={timeZone} studentId={studentId} lessonId={lesson.id} />
+      </section>
     </>
   );
 }
@@ -136,12 +144,7 @@ function LessonActions({ lesson, timeZone }: DetailsProps) {
             >
               Marcar como concluída
             </Button>
-            <Button
-              variant="outline"
-              onClick={() => attendance.mutate({ id: lesson.id, status: 'no_show' })}
-            >
-              Marcar falta
-            </Button>
+            <NoShowButton lessonId={lesson.id} label="Marcar falta" />
           </>
         )}
         {isScheduled && <RescheduleSheet lesson={lesson} timeZone={timeZone} />}

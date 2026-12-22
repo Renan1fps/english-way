@@ -120,6 +120,45 @@ describe('Cobranças', () => {
     });
   });
 
+  test('Deve oferecer a forma de cobrança com a conta de pagamentos ativa', async () => {
+    mocks.GET.mockImplementation((path: string) => {
+      if (path === '/teacher/payments/account') {
+        return Promise.resolve(apiResult({ status: 'active', platformPaymentsEnabled: true }));
+      }
+      return Promise.resolve(
+        apiResult(path === '/teacher/charges' ? LIST : [{ id: 's1', name: 'Marina Alves' }]),
+      );
+    });
+    open();
+    await click('Nova cobrança');
+    const sheet = within(screen.getByRole('dialog'));
+    await sheet.findByRole('option', { name: 'Marina Alves' });
+    await userEvent.selectOptions(sheet.getByLabelText('Aluno'), 's1');
+    await userEvent.type(sheet.getByLabelText('Valor (R$)'), '5000');
+    await userEvent.type(sheet.getByLabelText('Descrição'), 'Material');
+    await userEvent.selectOptions(await sheet.findByLabelText('Forma de cobrança'), 'platform');
+
+    await click('Criar cobrança');
+
+    await vi.waitFor(() => expect(mocks.POST).toHaveBeenCalled());
+    expect(mocks.POST.mock.calls[0]![1].body).toMatchObject({ collectionMode: 'platform' });
+  });
+
+  test.each([
+    ['sem conta', apiResult({ code: 'NOT_FOUND' }, 404)],
+    ['com os pagamentos desligados', apiResult({ status: 'active' })],
+  ])('Não deve oferecer a forma de cobrança %s', async (_case, account) => {
+    mocks.GET.mockImplementation((path: string) => {
+      if (path === '/teacher/payments/account') return Promise.resolve(account);
+      return Promise.resolve(apiResult(path === '/teacher/charges' ? LIST : []));
+    });
+    open();
+
+    await click('Nova cobrança');
+
+    expect(screen.queryByLabelText('Forma de cobrança')).not.toBeInTheDocument();
+  });
+
   test('Não deve criar uma cobrança sem valor', async () => {
     open();
     await click('Nova cobrança');

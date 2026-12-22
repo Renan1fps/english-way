@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { api, API_BASE_PATH } from '@/lib/api/client';
 import { unwrap } from '@/lib/api/errors';
 import { errorMessage } from '@/lib/errors';
+import { clearLocalData } from '@/lib/local-data';
 
 type Role = 'teacher' | 'student';
 
@@ -58,7 +59,10 @@ function DeleteAccount({ role }: { role: Role }) {
   const removal = useMutation({
     mutationFn: () => deleteAccount(role, password),
     // A full load, so nothing of the deleted account stays in memory.
-    onSuccess: () => window.location.assign('/'),
+    onSuccess: () => {
+      clearLocalData();
+      window.location.assign('/');
+    },
   });
   return (
     <ConfirmDialog

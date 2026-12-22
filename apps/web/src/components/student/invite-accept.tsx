@@ -81,18 +81,35 @@ function AcceptSignedOut({ token, preview }: { token: string; preview: InvitePre
   const mode: PasswordMode = hasAccount ? 'sign-in' : 'create';
   return (
     <div className="grid gap-4">
-      {preview.email && (
+      {preview.email ? (
         <InvitePasswordForm key={mode} mode={mode} email={preview.email} onSubmit={submit} />
+      ) : (
+        <NoEmailNotice googleEnabled={preview.googleEnabled} />
       )}
       {/* A full navigation: the API answers with a redirect to Google. */}
-      <Button variant={preview.email ? 'outline' : 'default'} asChild>
-        <a href={`/api/v1/auth/google?invite=${encodeURIComponent(token)}`}>Continuar com Google</a>
-      </Button>
+      {preview.googleEnabled && (
+        <Button variant={preview.email ? 'outline' : 'default'} asChild>
+          <a href={`/api/v1/auth/google?invite=${encodeURIComponent(token)}`}>
+            Continuar com Google
+          </a>
+        </Button>
+      )}
       {hasAccount && preview.email && (
         <Link href="/esqueci-senha" className={`${AUTH_LINK_CLASS} justify-self-start`}>
           Esqueci minha senha
         </Link>
       )}
     </div>
+  );
+}
+
+// Without an email there is no password to create, so say why and what solves it.
+function NoEmailNotice({ googleEnabled }: { googleEnabled: boolean }) {
+  return (
+    <p role="note">
+      {googleEnabled
+        ? 'Este convite não tem e-mail, então só dá para entrar com uma conta Google. Se você não usa o Google, peça ao seu professor para cadastrar o seu e-mail e enviar um novo convite.'
+        : 'Este convite não tem e-mail, então ainda não dá para entrar. Peça ao seu professor para cadastrar o seu e-mail e enviar um novo convite.'}
+    </p>
   );
 }

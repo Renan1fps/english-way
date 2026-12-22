@@ -52,6 +52,11 @@ export class TokensService {
     return token && { userId: token.userId, studentId: token.studentId };
   }
 
+  /** Whether an invite was ever issued for any of the students, used or not. */
+  hasInvite(studentIds: string[]): Promise<boolean> {
+    return this.tokens.existsBy({ kind: 'invite', studentId: In(studentIds) });
+  }
+
   /** Spends the student's outstanding invite links. */
   async revokeInvites(studentId: string, manager: EntityManager): Promise<void> {
     // TypeORM drops an empty condition, which would spend everyone's invites.
