@@ -1,13 +1,7 @@
-import { expect, test, type APIRequestContext } from '@playwright/test';
+import { type APIRequestContext } from '@playwright/test';
+import { expect, mailedLink, PASSWORD, send, test } from './fixtures';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const PASSWORD = 'senha-segura-123';
-
-async function send(teacher: APIRequestContext, path: string, data: object, method = 'POST') {
-  const response = await teacher.fetch(`/api/v1${path}`, { method, data });
-  expect(response.ok(), `${method} ${path}: ${response.status()}`).toBeTruthy();
-  return response.json();
-}
 
 // A teacher with open hours every day, a student and a lesson five days from now.
 async function inviteStudent(teacher: APIRequestContext): Promise<string> {
@@ -27,8 +21,9 @@ async function inviteStudent(teacher: APIRequestContext): Promise<string> {
     startsAt: new Date(stamp + 5 * DAY_MS).toISOString(),
     durationMin: 60,
   });
-  const invite = await send(teacher, `/teacher/students/${student.id}/invite`, {});
-  return new URL(invite.inviteUrl).pathname;
+  await send(teacher, `/teacher/students/${student.id}/invite`, { sendEmail: true });
+  const link = await mailedLink(teacher, student.email, /https?:\/\/\S+\/convite\/[\w-]+/);
+  return new URL(link).pathname;
 }
 
 test('Deve aceitar o convite, cancelar a aula e marcar a reposição', async ({ page, request }) => {

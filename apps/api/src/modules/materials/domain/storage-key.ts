@@ -5,8 +5,13 @@ const UPLOAD_PATH = new RegExp(`^${UUID}/[A-Za-z0-9._-]+$`);
 
 export type StorageKeyParts = { teacherId: string; uploadId: string; filename: string };
 
+/** Everything a teacher uploaded lives under this. */
+export function teacherFilesPrefix(teacherId: string): string {
+  return `teachers/${teacherId}/`;
+}
+
 function teacherPrefix(teacherId: string): string {
-  return `teachers/${teacherId}/materials/`;
+  return `${teacherFilesPrefix(teacherId)}materials/`;
 }
 
 export function buildStorageKey({ teacherId, uploadId, filename }: StorageKeyParts): string {

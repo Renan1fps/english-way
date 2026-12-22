@@ -21,6 +21,7 @@ import { LessonSyncService } from './lesson-sync.service';
     TeachersModule,
   ],
   controllers: [CalendarController],
+  exports: [CalendarConnectionsService],
   providers: [
     CalendarConnectionsService,
     CalendarOauthService,

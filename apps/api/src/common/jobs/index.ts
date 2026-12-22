@@ -1,5 +1,6 @@
 export { IdempotencyService } from './idempotency.service';
 export type { IdempotentRun } from './idempotency.service';
+export { JobHeartbeats } from './job-heartbeats';
 export { JobHandler } from './job-handler.decorator';
 export type { JobHandlerOptions } from './job-handler.decorator';
 export type { CronPayload, JobName, JobPayloads } from './job-payloads';

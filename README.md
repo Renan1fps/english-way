@@ -126,7 +126,8 @@ only enqueues (`apps/api/src/common/jobs/`).
 Emails are sent by the worker, from the `notifications.send-email` job, with 3 retries. Without a
 running worker they stay queued, so with `MAIL_DRIVER=console` run the worker too to see the links.
 Send with `EmailQueue.enqueue(mail, { idempotencyKey, tx })`; the link is encrypted in the queue.
-`MAIL_DRIVER=resend` needs `RESEND_API_KEY` and `MAIL_FROM`.
+`MAIL_DRIVER=resend` needs `RESEND_API_KEY` and `MAIL_FROM`. `MAIL_DRIVER=mailpit` delivers to the
+Mailpit inbox at `MAILPIT_URL`, outside production only.
 
 The worker also emails lesson reminders (hourly, 23 to 24 hours ahead) and charge notices (on
 creation, and daily at 09:00 in Brasília: 3 days before the due date, then 1 and 7 days after).
@@ -163,4 +164,10 @@ docker run --env-file .env teacherhub-api node dist/worker.js   # worker
 ## CI
 
 `.github/workflows/ci.yml` runs on every push and pull request: `npm ci`, `format:check`, `lint`,
-`typecheck`, unit tests, integration tests, the migrations check and `build`.
+`typecheck`, unit tests, integration tests, the migrations check and `build`, after a dependency
+audit. Its `e2e` job runs the Playwright suite on pushes to `main` and nightly.
+
+## Operations
+
+[docs/operations.md](docs/operations.md) covers the E2E stack, alerts, Sentry, product metrics,
+personal data (export, deletion, retention) and security.

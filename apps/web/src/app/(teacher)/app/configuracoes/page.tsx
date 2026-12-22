@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ChevronRightIcon } from 'lucide-react';
+import { PrivacySection } from '@/components/account/privacy-section';
 import { SignOutButton } from '@/components/account/sign-out-button';
 import { ProfileForm } from '@/components/settings/profile-form';
 import { Card } from '@/components/ui/card';
@@ -78,6 +79,7 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
           timeZones={timeZonesWith(timezone)}
         />
       </section>
+      <PrivacySection role="teacher" />
       <SignOutButton />
     </div>
   );

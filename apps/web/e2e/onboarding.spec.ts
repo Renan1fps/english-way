@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 
 test('Deve cadastrar o professor e mostrar os primeiros passos', async ({ page }) => {
   const email = `professor-${Date.now()}@example.com`;

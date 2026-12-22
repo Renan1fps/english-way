@@ -19,6 +19,8 @@ type ConfirmDialogProps = {
   title: string;
   description: string;
   confirmLabel: string;
+  // What the person has to fill in before confirming.
+  children?: React.ReactNode;
   pending: boolean;
   error?: string;
   // Resolves when done; the dialog stays open on rejection.
@@ -27,6 +29,7 @@ type ConfirmDialogProps = {
 
 export function ConfirmDialog(props: ConfirmDialogProps) {
   const { trigger, title, description, confirmLabel, pending, error, onConfirm } = props;
+  const { children } = props;
   const [isOpen, setIsOpen] = React.useState(false);
   const confirm = () =>
     onConfirm().then(
@@ -41,6 +44,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription className="wrap-anywhere">{description}</DialogDescription>
         </DialogHeader>
+        {children}
         <FormError message={error} />
         <DialogFooter>
           <DialogClose asChild>

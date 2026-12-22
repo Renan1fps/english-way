@@ -28,5 +28,6 @@ import { SubscriptionsService } from './subscriptions.service';
     ProcessSubscriptionEventJob,
     ExpireTrialsJob,
   ],
+  exports: [SubscriptionsService],
 })
 export class SubscriptionsModule {}

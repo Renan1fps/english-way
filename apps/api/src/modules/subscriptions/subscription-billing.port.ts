@@ -17,6 +17,8 @@ export type SubscriptionEvent = SubscriptionChange & { externalEventId: string; 
 export abstract class SubscriptionBilling {
   abstract readonly name: string;
   abstract createCheckout(input: CheckoutInput): Promise<{ checkoutUrl: string }>;
+  /** Stops future charges. Succeeds when it is already canceled. */
+  abstract cancelSubscription(gatewaySubscriptionId: string): Promise<void>;
   /** Throws on a bad signature. Header names are lower case. */
   abstract parseWebhook(headers: Record<string, string>, rawBody: Buffer): SubscriptionEvent;
 }

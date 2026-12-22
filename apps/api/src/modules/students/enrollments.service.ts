@@ -1,6 +1,6 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { EntityManager, Repository } from 'typeorm';
 import { ProblemException } from '../../common/errors';
 import { TeachersService } from '../teachers';
 import type { EnrollmentDto } from './dto/enrollment.dto';
@@ -22,6 +22,14 @@ export class EnrollmentsService {
     if (!userId) return [];
     const students = await this.students.find({ where: { userId }, order: { createdAt: 'ASC' } });
     return Promise.all(students.map((student) => this.toDto(student)));
+  }
+
+  /** Whether any teacher still has this user as a student. Pass `tx` inside a transaction. */
+  async isEnrolled(userId: string, tx?: EntityManager): Promise<boolean> {
+    // TypeORM drops an empty condition, which would match every student.
+    if (!userId) return false;
+    const students = tx ? tx.getRepository(Student) : this.students;
+    return students.existsBy({ userId });
   }
 
   /** Another user's student behaves exactly like a missing one (404). */

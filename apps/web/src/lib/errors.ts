@@ -4,6 +4,10 @@ const GENERIC_MESSAGE = 'Não foi possível concluir. Tente de novo em instantes
 
 // Problem codes of the API, and the codes Google sign-in sends to /entrar?erro=.
 const MESSAGES: Record<string, string> = {
+  INVALID_PASSWORD: 'Senha incorreta.',
+  PASSWORD_NOT_SET:
+    'Sua conta entra com o Google. Crie uma senha em "Esqueci minha senha" e tente de novo.',
+  TEACHER_ACCOUNT: 'Esta conta é de professor. Exclua-a pelas configurações do professor.',
   INVALID_CREDENTIALS: 'E-mail ou senha incorretos.',
   EMAIL_TAKEN: 'Este e-mail já tem uma conta. Entre ou redefina a senha.',
   RATE_LIMITED: 'Muitas tentativas seguidas. Aguarde um pouco e tente de novo.',

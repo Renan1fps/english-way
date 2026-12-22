@@ -79,6 +79,10 @@ export class CalendarConnectionsService {
     await this.connections.delete(teacherId, connection.id);
   }
 
+  async disconnectIfConnected(teacherId: string): Promise<void> {
+    if (await this.find(teacherId)) await this.disconnect(teacherId);
+  }
+
   /** Null when there is nothing to sync to: not connected, or the grant was refused. */
   async findActive(teacherId: string): Promise<ActiveConnection | null> {
     const connection = await this.find(teacherId);

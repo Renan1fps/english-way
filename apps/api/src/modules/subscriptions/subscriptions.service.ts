@@ -40,6 +40,13 @@ export class SubscriptionsService {
     };
   }
 
+  /** Stops the billing of a teacher who is about to be deleted. */
+  async cancelForDeletion(teacherId: string): Promise<void> {
+    const [subscription] = await this.subscriptions.find(teacherId);
+    if (!subscription?.gatewaySubscriptionId || subscription.status === 'canceled') return;
+    await this.billing.cancelSubscription(subscription.gatewaySubscriptionId);
+  }
+
   /** Nothing changes here: the subscription starts when the provider's webhook says so. */
   async checkout({ teacherId, email, planId }: CheckoutRequest): Promise<CheckoutDto> {
     const plan = this.config.subscriptionPlans.find((candidate) => candidate.id === planId);

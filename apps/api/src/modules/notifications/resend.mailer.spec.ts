@@ -2,6 +2,8 @@ import { createMailer } from './create-mailer';
 import type { Mail } from './mailer';
 import { ResendMailer } from './resend.mailer';
 
+const LOCAL = { isProduction: false, mailpitUrl: 'http://localhost:8025' };
+
 const mail: Mail = {
   to: 'ana@example.com',
   template: 'email-verify',
@@ -41,6 +43,6 @@ test('Não deve tratar como enviado o que o Resend recusou, nem expor o link no 
 
 test('Deve usar o Resend quando a chave e o remetente existem', () => {
   const resend = { apiKey: 're_test', from: 'no-reply@app.test' };
-  const mailer = createMailer({ mailDriver: 'resend', isDevelopment: false, resend });
+  const mailer = createMailer({ mailDriver: 'resend', isDevelopment: false, resend, ...LOCAL });
   expect(mailer).toBeInstanceOf(ResendMailer);
 });

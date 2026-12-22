@@ -52,7 +52,11 @@ const envSchema = z.object({
   APP_URL: httpUrl,
   API_URL: httpUrl,
   SESSION_SECRET: z.string().min(SESSION_SECRET_MIN_LENGTH),
-  MAIL_DRIVER: z.enum(['console', 'memory', 'resend']).default('console'),
+  MAIL_DRIVER: z.enum(['console', 'memory', 'resend', 'mailpit']).default('console'),
+  // Where the `mailpit` driver posts messages; a local or CI inbox, never production.
+  MAILPIT_URL: optionalText.pipe(httpUrl.optional()),
+  // Exposes `POST /dev/jobs/:name` for the E2E suite. Ignored in production.
+  E2E_TEST_ENDPOINTS: z.enum(['true', 'false', '']).default('false'),
   // Both are needed when MAIL_DRIVER=resend.
   RESEND_API_KEY: optionalText,
   MAIL_FROM: optionalText,

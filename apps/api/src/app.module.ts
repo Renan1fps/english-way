@@ -8,7 +8,9 @@ import { JobsModule } from './common/jobs';
 import { LoggingModule } from './common/logging/logging.module';
 import { StorageModule } from './common/storage';
 import { DatabaseModule } from './database/database.module';
+import { AccountModule } from './modules/account';
 import { AuthModule } from './modules/auth';
+import { OperationsModule } from './modules/operations';
 import { LessonLogsModule } from './modules/lesson-logs';
 import { CalendarModule } from './modules/calendar';
 import { BillingModule } from './modules/billing';
@@ -44,6 +46,8 @@ import { TeachersModule } from './modules/teachers';
     BillingModule,
     RemindersModule,
     SubscriptionsModule,
+    AccountModule,
+    OperationsModule,
   ],
 })
 export class AppModule {}

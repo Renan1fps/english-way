@@ -94,6 +94,13 @@ export class TeachersService {
     await tx.getRepository(Teacher).update({ id: teacherId }, { subscriptionStatus });
   }
 
+  /** Every table of the teacher's data references this row and is deleted with it. */
+  async remove(teacherId: string, tx: EntityManager): Promise<void> {
+    // TypeORM drops an empty condition, which would delete every teacher.
+    if (!teacherId) throw new Error('remove requires a teacherId');
+    await tx.getRepository(Teacher).delete({ id: teacherId });
+  }
+
   async updateProfile(
     teacherId: string,
     changes: UpdateTeacherProfileDto,

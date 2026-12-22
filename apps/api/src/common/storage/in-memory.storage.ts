@@ -31,6 +31,12 @@ export class InMemoryStorage extends StorageService {
     this.objects.delete(key);
   }
 
+  async deletePrefix(prefix: string): Promise<void> {
+    for (const key of this.objects.keys()) {
+      if (key.startsWith(prefix)) this.objects.delete(key);
+    }
+  }
+
   private url(key: string, method: string): string {
     return `${BASE_URL}/${key}?method=${method}&expires=${PRESIGNED_URL_TTL_SECONDS}`;
   }

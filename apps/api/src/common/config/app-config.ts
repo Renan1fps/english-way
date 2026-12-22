@@ -29,6 +29,14 @@ export class AppConfig {
     return this.get('MAIL_DRIVER');
   }
 
+  get mailpitUrl(): string {
+    return this.get('MAILPIT_URL') ?? 'http://localhost:8025';
+  }
+
+  get e2eTestEndpoints(): boolean {
+    return !this.isProduction && this.get('E2E_TEST_ENDPOINTS') === 'true';
+  }
+
   /** Null until the API key and the sender are set. */
   get resend(): { apiKey: string; from: string } | null {
     const apiKey = this.get('RESEND_API_KEY');

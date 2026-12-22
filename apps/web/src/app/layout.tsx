@@ -2,6 +2,7 @@ import * as React from 'react';
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import { Providers } from '@/components/providers';
+import { PwaSetup } from '@/components/pwa/pwa-setup';
 import { Toaster } from '@/components/ui/sonner';
 import { THEME_COLOR } from '@/lib/theme';
 import './globals.css';
@@ -22,6 +23,9 @@ export const metadata: Metadata = {
   description: 'Agenda, registro, reposição e cobrança dos seus alunos particulares de inglês.',
 };
 
+// iOS has no install prompt: these make the home screen shortcut open as an app.
+metadata.appleWebApp = { capable: true, title: 'TeacherHub', statusBarStyle: 'default' };
+
 export const viewport: Viewport = { themeColor: THEME_COLOR, viewportFit: 'cover' };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -30,6 +34,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className="font-sans">
         <Providers>{children}</Providers>
         <Toaster />
+        <PwaSetup />
       </body>
     </html>
   );

@@ -39,6 +39,12 @@ afterAll(async () => {
 const presign = () =>
   storage.presignPut({ key: KEY, mime: 'application/pdf', sizeBytes: BODY.length });
 
+async function upload(key: string): Promise<void> {
+  const file = { key, mime: 'application/pdf', sizeBytes: BODY.length };
+  const { uploadUrl, headers } = await storage.presignPut(file);
+  await fetch(uploadUrl, { method: 'PUT', headers, body: BODY });
+}
+
 describe('S3StorageService contra o MinIO', () => {
   test('Deve enviar, consultar, baixar e apagar pelas URLs assinadas', async () => {
     const { uploadUrl, headers } = await presign();
@@ -51,6 +57,15 @@ describe('S3StorageService contra o MinIO', () => {
     await storage.delete(KEY);
     expect(await storage.head(KEY)).toBeNull();
     await expect(storage.delete(KEY)).resolves.toBeUndefined();
+  });
+
+  test('Deve apagar todos os arquivos de um prefixo, e só eles', async () => {
+    const keys = ['teachers/a/materials/1/x.pdf', 'teachers/a/materials/2/y.pdf'];
+    const other = 'teachers/ab/materials/3/z.pdf';
+    for (const key of [...keys, other]) await upload(key);
+    await storage.deletePrefix('teachers/a/');
+    for (const key of keys) expect(await storage.head(key)).toBeNull();
+    expect(await storage.head(other)).not.toBeNull();
   });
 
   test.each([

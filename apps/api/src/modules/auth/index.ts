@@ -7,6 +7,6 @@ export { OAUTH_STATE_TTL_MS, readState, signState } from './google/oauth-state';
 export { NAME_MAX_LENGTH } from './dto/register.dto';
 export type { AuthTokenKind } from './entities/auth-token.entity';
 export { PASSWORD_MIN_LENGTH } from './password-hasher';
-export { InviteRateLimit } from './rate-limit/rate-limits';
+export { InviteRateLimit, PasswordConfirmationRateLimit } from './rate-limit/rate-limits';
 export type { ConsumedToken, IssueTokenInput } from './tokens.service';
 export type { NewPasswordUser, UserSummary } from './users.service';

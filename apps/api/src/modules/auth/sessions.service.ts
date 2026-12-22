@@ -55,6 +55,11 @@ export class SessionsService {
     clearSessionCookie(response, this.config.isProduction);
   }
 
+  /** Clears the cookie of a session that no longer exists. */
+  forget(response: Response): void {
+    clearSessionCookie(response, this.config.isProduction);
+  }
+
   async revokeAll(userId: string, manager?: EntityManager): Promise<void> {
     // TypeORM drops an empty condition, which would revoke everyone's sessions.
     if (!userId) throw new Error('revokeAll requires a userId');

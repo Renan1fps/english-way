@@ -7,6 +7,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { TextField } from '@/components/form/fields';
 import { FormError, SubmitButton } from '@/components/form/form-parts';
+import { TermsNotice } from '@/components/legal/terms-notice';
 import { Form } from '@/components/ui/form';
 import { api } from '@/lib/api/client';
 import { unwrap } from '@/lib/api/errors';
@@ -58,6 +59,7 @@ export function RegisterForm() {
         <SubmitButton pending={form.formState.isSubmitting} pendingLabel="Criando conta…">
           Criar conta
         </SubmitButton>
+        <TermsNotice />
       </form>
     </Form>
   );

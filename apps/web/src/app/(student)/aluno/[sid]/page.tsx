@@ -2,6 +2,7 @@ import * as React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SignOutButton } from '@/components/auth/sign-out-button';
+import { InstallHint } from '@/components/pwa/install-hint';
 import { AmountDueCard } from '@/components/student/amount-due-card';
 import { NextLessonCard } from '@/components/student/next-lesson-card';
 import { LinkRow, ListCard } from '@/components/student/section';
@@ -49,10 +50,12 @@ export default async function StudentHomePage({ params }: PageProps) {
       />
       <Figures studentId={sid} overview={overview} />
       <LastSummary studentId={sid} overview={overview} timeZone={teacherTimezone} />
+      <InstallHint />
       <ListCard aria-label="Mais da sua área">
         <LinkRow href={studentPath(sid, '/licao')}>Lição de casa</LinkRow>
         <LinkRow href={studentPath(sid, '/progresso')}>Seu progresso</LinkRow>
         <LinkRow href={studentPath(sid, '/reposicoes')}>Reposições</LinkRow>
+        <LinkRow href="/aluno/conta">Sua conta e privacidade</LinkRow>
       </ListCard>
       <div className="justify-self-start">
         <SignOutButton />

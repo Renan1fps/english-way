@@ -25,6 +25,12 @@ export default async function StudentEntryPage() {
       </header>
       <main className="mx-auto grid w-full max-w-[640px] gap-4 px-4 pt-4 pb-10">
         {first ? <TeacherChooser enrollments={enrollments} /> : <NoEnrollment />}
+        <Link
+          href="/aluno/conta"
+          className="inline-flex min-h-11 items-center justify-self-start text-label text-primary underline-offset-4 hover:underline"
+        >
+          Sua conta e privacidade
+        </Link>
         <div className="justify-self-start">
           <SignOutButton />
         </div>

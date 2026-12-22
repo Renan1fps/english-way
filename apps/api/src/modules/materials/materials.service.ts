@@ -2,20 +2,28 @@ import { randomUUID } from 'node:crypto';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { Clock } from '../../common/clock';
 import { isUniqueViolation } from '../../common/db';
 import { ProblemException } from '../../common/errors';
-import { StorageService } from '../../common/storage';
+import { JobsService } from '../../common/jobs';
+import { PRESIGNED_URL_TTL_SECONDS, StorageService } from '../../common/storage';
 import { TenantRepository } from '../../common/tenant';
 import { LessonsService } from '../scheduling';
 import { StudentsService } from '../students';
 import { isAllowedFile, MAX_FILE_SIZE_BYTES } from './domain/file-rules';
-import { buildStorageKey, filenameOf, isTeacherKey } from './domain/storage-key';
+import {
+  buildStorageKey,
+  filenameOf,
+  isTeacherKey,
+  teacherFilesPrefix,
+} from './domain/storage-key';
 import type { CreateMaterialDto } from './dto/create-material.dto';
 import type { ListMaterialsDto } from './dto/list-materials.dto';
 import { toMaterialDto, toStudentMaterialDto } from './dto/material.dto';
 import type { MaterialDto, StudentMaterialDto } from './dto/material.dto';
 import type { CreateUploadUrlDto, UploadUrlDto } from './dto/upload-url.dto';
 import { Material } from './entities/material.entity';
+import { PURGE_TEACHER_FILES_JOB } from './purge-teacher-files.job';
 
 const STORAGE_KEY_CONSTRAINT = 'materials_storage_key_key';
 
@@ -36,6 +44,8 @@ export class MaterialsService {
     private readonly students: StudentsService,
     private readonly storage: StorageService,
     private readonly lessons: LessonsService,
+    private readonly jobs: JobsService,
+    private readonly clock: Clock,
   ) {
     this.materials = new TenantRepository(repository);
   }
@@ -81,6 +91,16 @@ export class MaterialsService {
     const { storageKey } = await this.materials.findOneOrFail(teacherId, id);
     if (storageKey) await this.storage.delete(storageKey);
     await this.materials.delete(teacherId, id);
+  }
+
+  /**
+   * Deletes a teacher's files now, and once more when the upload URLs already handed out have
+   * expired, because they can still put an object until then.
+   */
+  async purgeTeacherFiles(teacherId: string): Promise<void> {
+    await this.storage.deletePrefix(teacherFilesPrefix(teacherId));
+    const startAfter = new Date(this.clock.now().getTime() + PRESIGNED_URL_TTL_SECONDS * 1000);
+    await this.jobs.enqueue(PURGE_TEACHER_FILES_JOB, { teacherId }, { startAfter });
   }
 
   async downloadUrl(teacherId: string, id: string): Promise<string> {

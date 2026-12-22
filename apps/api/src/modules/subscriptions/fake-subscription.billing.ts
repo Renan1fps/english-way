@@ -28,6 +28,9 @@ export class FakeSubscriptionBilling extends SubscriptionBilling {
     return { checkoutUrl: `${this.config.appUrl}/dev/fake-subscribe/${teacherId}?${query}` };
   }
 
+  // Nothing recurs at the fake provider.
+  async cancelSubscription(): Promise<void> {}
+
   signWebhook(event: SubscriptionEvent): { headers: Record<string, string>; rawBody: Buffer } {
     const rawBody = Buffer.from(JSON.stringify(event));
     const headers = {

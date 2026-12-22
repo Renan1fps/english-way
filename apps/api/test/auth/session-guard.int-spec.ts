@@ -17,6 +17,8 @@ const PUBLIC_ROUTES = [
   'POST /api/v1/auth/register',
   // Refused in production.
   'POST /api/v1/dev/fake-gateway/charges/:externalChargeId/pay',
+  // Answers 404 unless E2E_TEST_ENDPOINTS is on, which production ignores.
+  'POST /api/v1/dev/jobs/:name',
   // Authenticated by the signature of the delivery.
   'POST /api/v1/webhooks/payments/:gateway',
   'POST /api/v1/webhooks/subscriptions/:gateway',

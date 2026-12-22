@@ -83,6 +83,22 @@ export class AuthService {
     return this.sessions.revokeAll(userId, manager);
   }
 
+  /** Guards an irreversible action of the signed-in user. */
+  async confirmPassword(userId: string, password: string): Promise<void> {
+    const matches = await this.users.checkPassword(userId, password);
+    if (matches) return;
+    const code = matches === null ? 'PASSWORD_NOT_SET' : 'INVALID_PASSWORD';
+    throw new ProblemException(HttpStatus.UNPROCESSABLE_ENTITY, code, 'Password not confirmed');
+  }
+
+  deleteUser(userId: string, manager: EntityManager): Promise<void> {
+    return this.users.remove(userId, manager);
+  }
+
+  forgetSession(response: Response): void {
+    this.sessions.forget(response);
+  }
+
   async register(input: RegisterDto, response: Response): Promise<UserSummary> {
     const user = await runInTransaction(this.dataSource, (manager) =>
       this.createRegisteredUser(input, manager),

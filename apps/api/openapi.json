@@ -4277,6 +4277,143 @@
           "webhooks"
         ]
       }
+    },
+    "/teacher/account": {
+      "delete": {
+        "operationId": "AccountController_deleteTeacher",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteAccountDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "The account and its data are gone"
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          },
+          "403": {
+            "description": "NOT_A_TEACHER"
+          },
+          "422": {
+            "description": "INVALID_PASSWORD or PASSWORD_NOT_SET"
+          },
+          "429": {
+            "description": "RATE_LIMITED"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "account"
+        ]
+      }
+    },
+    "/student/account": {
+      "delete": {
+        "operationId": "AccountController_deleteStudent",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteAccountDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "The user is gone and unlinked from every teacher"
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          },
+          "409": {
+            "description": "TEACHER_ACCOUNT"
+          },
+          "422": {
+            "description": "INVALID_PASSWORD or PASSWORD_NOT_SET"
+          },
+          "429": {
+            "description": "RATE_LIMITED"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "account"
+        ]
+      }
+    },
+    "/me/export": {
+      "get": {
+        "operationId": "AccountController_export",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Everything about the signed-in user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "account"
+        ]
+      }
+    },
+    "/dev/jobs/{name}": {
+      "post": {
+        "operationId": "DevJobsController_run",
+        "parameters": [
+          {
+            "name": "name",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The job ran to completion"
+          },
+          "404": {
+            "description": "NOT_FOUND, always unless enabled for tests"
+          }
+        },
+        "tags": [
+          "dev"
+        ]
+      }
     }
   },
   "info": {
@@ -7278,6 +7415,18 @@
         },
         "required": [
           "checkoutUrl"
+        ]
+      },
+      "DeleteAccountDto": {
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": "string",
+            "description": "The current password, to confirm"
+          }
+        },
+        "required": [
+          "password"
         ]
       }
     }

@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
-import { JobHandler } from '../../../common/jobs';
+import { JobHandler, JobHeartbeats } from '../../../common/jobs';
 import type { CronPayload } from '../../../common/jobs';
-import { ContractsService } from '../../contracts';
+import { ContractsService, localDateOf } from '../../contracts';
 import { ChargeGenerationService } from '../charge-generation.service';
 import { monthInstants, previousMonth } from '../domain/billing-periods';
 
@@ -17,6 +17,7 @@ export class GenerateChargesJob {
   constructor(
     private readonly generation: ChargeGenerationService,
     private readonly contracts: ContractsService,
+    private readonly heartbeats: JobHeartbeats,
     private readonly logger: PinoLogger,
   ) {}
 
@@ -41,6 +42,8 @@ export class GenerateChargesJob {
     if (failures.length > 0) {
       throw new AggregateError(failures, `Charge generation failed for ${failures.length}`);
     }
+    const period = localDateOf(at, 'America/Sao_Paulo');
+    await this.heartbeats.record({ job: 'charges.generate', period });
   }
 }
 

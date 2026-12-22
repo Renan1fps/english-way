@@ -48,6 +48,13 @@ export const RegisterRateLimit = (): MethodDecorator =>
     }),
   );
 
+/** Actions confirmed by password: 5 an hour per account, against guessing with a stolen session. */
+export const PasswordConfirmationRateLimit = (): MethodDecorator =>
+  rateLimit(
+    SkipThrottle({ ceiling: true }),
+    Throttle({ primary: { limit: 5, ttl: HOUR_MS, getTracker: byEmail } }),
+  );
+
 /** Invite acceptance: 10 a minute per visitor. */
 export const InviteRateLimit = (): MethodDecorator =>
   rateLimit(

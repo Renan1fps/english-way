@@ -2,6 +2,7 @@ import {
   DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
+  ListObjectsV2Command,
   PutObjectCommand,
   S3Client,
   S3ServiceException,
@@ -79,6 +80,21 @@ export class S3StorageService extends StorageService {
   async delete(key: string): Promise<void> {
     const { client, bucket } = this.connected();
     await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
+  }
+
+  async deletePrefix(prefix: string): Promise<void> {
+    // An empty prefix would match the whole bucket.
+    if (!prefix) throw new Error('deletePrefix requires a prefix');
+    // Without storage nothing can have been uploaded, so there is nothing to delete.
+    if (!this.connection) return;
+    const { client, bucket } = this.connection;
+    let token: string | undefined;
+    do {
+      const query = { Bucket: bucket, Prefix: prefix, ContinuationToken: token };
+      const page = await client.send(new ListObjectsV2Command(query));
+      for (const { Key } of page.Contents ?? []) await this.delete(Key!);
+      token = page.NextContinuationToken;
+    } while (token);
   }
 
   private connected(): Connection {

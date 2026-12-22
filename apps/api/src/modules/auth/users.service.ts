@@ -86,6 +86,20 @@ export class UsersService {
     return user && matches ? toSummary(user) : null;
   }
 
+  /** Null when the account has no password (it signs in with Google). */
+  async checkPassword(id: string, password: string): Promise<boolean | null> {
+    const user = id ? await this.users.findOneBy({ id }) : null;
+    if (user && !user.passwordHash) return null;
+    return this.passwords.verify(user?.passwordHash ?? null, password);
+  }
+
+  /** Sessions and tokens go with the user; student records stay, without the link. */
+  async remove(id: string, manager: EntityManager): Promise<void> {
+    // TypeORM drops an empty condition, which would delete everyone.
+    if (!id) throw new Error('remove requires a userId');
+    await this.repository(manager).delete({ id });
+  }
+
   /** Keeps the first verification date. */
   async markEmailVerified(id: string, manager?: EntityManager): Promise<void> {
     const emailVerifiedAt = this.clock.now();
