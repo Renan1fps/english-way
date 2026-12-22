@@ -33,7 +33,7 @@ export class ChargeSettlement {
       });
       const transition = transitionCharge(charge.status, event);
       if (!transition.ok) return transition;
-      Object.assign(charge, changes, { status: transition.status });
+      Object.assign(charge, changes, { status: transition.status, gatewayError: null });
       const saved = await manager.save(charge);
       // A payment made at the gateway leaves nothing there to cancel.
       if (saved.gatewayChargeId && saved.paidVia !== 'platform') {

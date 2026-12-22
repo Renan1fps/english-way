@@ -9,10 +9,23 @@ export const PAID_VIA = ['platform', 'offline'] as const;
 export type ChargeKind = (typeof CHARGE_KINDS)[number];
 export type PaidVia = (typeof PAID_VIA)[number];
 
+export const GATEWAY_ERRORS = [
+  'PAYMENT_ACCOUNT_MISSING',
+  'PAYER_EMAIL_MISSING',
+  'PAYER_TAX_ID_MISSING',
+  'GATEWAY_UNAVAILABLE',
+] as const;
+
+export type GatewayError = (typeof GATEWAY_ERRORS)[number];
+
 @Entity('charges')
 // At most one charge per contract and period, however often the jobs run.
 @Unique('charges_contract_id_period_start_key', ['contractId', 'periodStart'])
 @Index('charges_teacher_id_status_due_on_idx', ['teacherId', 'status', 'dueOn'])
+@Index('charges_gateway_gateway_charge_id_key', ['gateway', 'gatewayChargeId'], {
+  unique: true,
+  where: '"gateway_charge_id" IS NOT NULL',
+})
 @Check('charges_amount_cents_check', `"amount_cents" > 0`)
 @Check('charges_status_check', `"status" IN ('pending', 'paid', 'overdue', 'canceled')`)
 @Check('charges_collection_mode_check', `"collection_mode" IN ('platform', 'offline')`)
@@ -70,6 +83,10 @@ export class Charge extends BaseEntity {
 
   @Column({ type: 'text', nullable: true })
   pixCopyPaste!: string | null;
+
+  /** Why the platform could not issue the payment link, for the teacher. */
+  @Column({ type: 'text', nullable: true })
+  gatewayError!: GatewayError | null;
 
   @Column({ type: 'text' })
   kind!: ChargeKind;

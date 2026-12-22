@@ -1,5 +1,6 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
+import { raw } from 'express';
 import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 import { createValidationPipe, ProblemDetailsFilter } from './common/errors';
@@ -16,6 +17,8 @@ export function configureApp(app: NestExpressApplication): void {
   app.set('trust proxy', TRUSTED_PROXY_HOPS);
   app.use(helmet());
   app.use(cookieParser());
+  // Webhook signatures cover the exact bytes, so these bodies are not parsed.
+  app.use(`/${API_PREFIX}/webhooks`, raw({ type: () => true }));
   app.useGlobalPipes(createValidationPipe());
   app.useGlobalFilters(new ProblemDetailsFilter());
   app.enableShutdownHooks();

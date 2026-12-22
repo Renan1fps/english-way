@@ -15,23 +15,42 @@ import { ChargeWritesService } from './charge-writes.service';
 import { ChargesController } from './charges.controller';
 import { ChargesService } from './charges.service';
 import { Charge } from './entities/charge.entity';
-import { GatewayCollection, NoGatewayCollection } from './gateway-collection';
+import { PaymentEvent } from './entities/payment-event.entity';
+import { TeacherPaymentAccount } from './entities/teacher-payment-account.entity';
+import { FakeGatewayController } from './fake-gateway.controller';
+import { GatewayCollection } from './gateway-collection';
+import { FakePaymentGateway } from './gateways/fake.gateway';
+import { PaymentGatewayRegistry } from './gateways/payment-gateway.registry';
+import { CancelAtGatewayJob } from './jobs/cancel-at-gateway.job';
+import { ProcessEventJob } from './jobs/process-event.job';
+import { PaymentAccountsController } from './payment-accounts.controller';
+import { PaymentAccountsService } from './payment-accounts.service';
+import { PaymentEventProcessor } from './payment-event-processor';
+import { PlatformCollection } from './platform-collection';
 import { CreateAtGatewayJob } from './jobs/create-at-gateway.job';
 import { GenerateChargesJob } from './jobs/generate-charges.job';
 import { MarkOverdueJob } from './jobs/mark-overdue.job';
 import { OverdueService } from './overdue.service';
 import { StudentChargesController } from './student-charges.controller';
+import { WebhooksController } from './webhooks.controller';
+import { WebhooksService } from './webhooks.service';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Charge]),
+    TypeOrmModule.forFeature([Charge, PaymentEvent, TeacherPaymentAccount]),
     ContractsModule,
     SchedulingModule,
     StudentsModule,
     TeachersModule,
     LessonLogsModule,
   ],
-  controllers: [ChargesController, StudentChargesController],
+  controllers: [
+    ChargesController,
+    StudentChargesController,
+    PaymentAccountsController,
+    WebhooksController,
+    FakeGatewayController,
+  ],
   providers: [
     ChargesService,
     BillingOverview,
@@ -45,7 +64,14 @@ import { StudentChargesController } from './student-charges.controller';
     GenerateChargesJob,
     MarkOverdueJob,
     CreateAtGatewayJob,
-    { provide: GatewayCollection, useClass: NoGatewayCollection },
+    { provide: GatewayCollection, useClass: PlatformCollection },
+    FakePaymentGateway,
+    PaymentGatewayRegistry,
+    PaymentAccountsService,
+    WebhooksService,
+    PaymentEventProcessor,
+    ProcessEventJob,
+    CancelAtGatewayJob,
   ],
   exports: [ChargesService, ChargeHooks],
 })

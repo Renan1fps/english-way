@@ -93,6 +93,18 @@ export class AppConfig {
     return this.get('CHARGE_GRACE_DAYS');
   }
 
+  get platformPaymentsEnabled(): boolean {
+    return this.get('PLATFORM_PAYMENTS_ENABLED') === 'true';
+  }
+
+  get paymentGateway(): string {
+    return this.get('PAYMENT_GATEWAY') || 'fake';
+  }
+
+  get fakeGatewaySecret(): string | undefined {
+    return this.get('FAKE_GATEWAY_SECRET');
+  }
+
   get logLevel(): Env['LOG_LEVEL'] {
     return this.get('LOG_LEVEL');
   }

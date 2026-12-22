@@ -1,3 +1,4 @@
+export { normalizeCpf } from './domain/cpf';
 export { CurrentEnrollment } from './current-enrollment.decorator';
 export type { EnrollmentContext } from './current-enrollment.decorator';
 export { EnrollmentGuard } from './enrollment.guard';

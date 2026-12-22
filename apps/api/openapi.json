@@ -3675,6 +3675,148 @@
         ]
       }
     },
+    "/teacher/payments/account": {
+      "post": {
+        "operationId": "PaymentAccountsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePaymentAccountDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentAccountDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED"
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          },
+          "403": {
+            "description": "NOT_A_TEACHER"
+          },
+          "409": {
+            "description": "PAYMENT_ACCOUNT_EXISTS"
+          },
+          "422": {
+            "description": "PLATFORM_PAYMENTS_DISABLED"
+          },
+          "503": {
+            "description": "GATEWAY_UNAVAILABLE"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "teacher"
+        ]
+      },
+      "get": {
+        "operationId": "PaymentAccountsController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentAccountDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          },
+          "403": {
+            "description": "NOT_A_TEACHER"
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "teacher"
+        ]
+      }
+    },
+    "/webhooks/payments/{gateway}": {
+      "post": {
+        "operationId": "WebhooksController_receive",
+        "parameters": [
+          {
+            "name": "gateway",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Accepted; applied asynchronously"
+          },
+          "401": {
+            "description": "INVALID_SIGNATURE"
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          }
+        },
+        "tags": [
+          "webhooks"
+        ]
+      }
+    },
+    "/dev/fake-gateway/charges/{externalChargeId}/pay": {
+      "post": {
+        "operationId": "FakeGatewayController_pay",
+        "parameters": [
+          {
+            "name": "externalChargeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "A signed `paid` webhook was delivered"
+          },
+          "404": {
+            "description": "NOT_FOUND, always in production"
+          }
+        },
+        "tags": [
+          "dev"
+        ]
+      }
+    },
     "/teacher/share/lesson-summary/{lessonId}": {
       "get": {
         "operationId": "ShareController_lessonSummary",
@@ -6398,6 +6540,17 @@
             ],
             "nullable": true
           },
+          "gatewayError": {
+            "type": "string",
+            "enum": [
+              "PAYMENT_ACCOUNT_MISSING",
+              "PAYER_EMAIL_MISSING",
+              "PAYER_TAX_ID_MISSING",
+              "GATEWAY_UNAVAILABLE"
+            ],
+            "nullable": true,
+            "description": "Why there is no payment link for a platform charge"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -6420,6 +6573,7 @@
           "contractId",
           "collectionMode",
           "paidVia",
+          "gatewayError",
           "createdAt"
         ]
       },
@@ -6655,6 +6809,50 @@
           "paidAt",
           "paymentUrl",
           "pixCopyPaste"
+        ]
+      },
+      "CreatePaymentAccountDto": {
+        "type": "object",
+        "properties": {
+          "taxId": {
+            "type": "string",
+            "description": "The teacher's CPF. Sent to the gateway and not stored."
+          }
+        },
+        "required": [
+          "taxId"
+        ]
+      },
+      "PaymentAccountDto": {
+        "type": "object",
+        "properties": {
+          "gateway": {
+            "type": "string",
+            "example": "fake"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "active",
+              "disabled"
+            ]
+          },
+          "platformPaymentsEnabled": {
+            "type": "boolean",
+            "description": "Whether new platform charges get a payment link"
+          },
+          "onboardingUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "Where to finish the onboarding. Only in the answer that creates the account."
+          }
+        },
+        "required": [
+          "gateway",
+          "status",
+          "platformPaymentsEnabled",
+          "onboardingUrl"
         ]
       },
       "ShareDto": {

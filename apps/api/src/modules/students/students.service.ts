@@ -55,6 +55,13 @@ export class StudentsService {
     return { name, email, phone, userId };
   }
 
+  /** Who pays, as a payment gateway needs to know them. The tax id comes decrypted. */
+  async getPayer(teacherId: string, id: string) {
+    const { name, email, taxIdEncrypted } = await this.students.findOneOrFail(teacherId, id);
+    const taxId = taxIdEncrypted && this.crypto.decrypt(taxIdEncrypted);
+    return { name, email, taxId };
+  }
+
   /** Names by id, for lists that show who each item belongs to. */
   async getNames(teacherId: string, ids: string[]): Promise<Map<string, string>> {
     const found = await this.students.find(teacherId, { where: { id: In(ids) } });

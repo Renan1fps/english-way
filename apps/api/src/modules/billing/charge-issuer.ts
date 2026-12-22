@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { EntityManager } from 'typeorm';
+import { AppConfig } from '../../common/config';
 import { JobsService } from '../../common/jobs';
 import type { CollectionMode } from '../contracts';
 import { TeachersService } from '../teachers';
@@ -24,6 +25,7 @@ export class ChargeIssuer {
     private readonly teachers: TeachersService,
     private readonly jobs: JobsService,
     private readonly hooks: ChargeHooks,
+    private readonly config: AppConfig,
   ) {}
 
   /** Null when the contract already has a charge for that period. */
@@ -49,7 +51,7 @@ export class ChargeIssuer {
   }
 
   private async collectionModeFor({ teacherId, collectionMode }: NewCharge) {
-    if (collectionMode !== 'platform') return 'offline';
+    if (collectionMode !== 'platform' || !this.config.platformPaymentsEnabled) return 'offline';
     return (await this.teachers.hasPlatformPayments(teacherId)) ? 'platform' : 'offline';
   }
 }

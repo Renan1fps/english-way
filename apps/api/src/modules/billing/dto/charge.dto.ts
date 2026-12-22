@@ -17,8 +17,8 @@ import { CreditEntryDto } from '../../contracts';
 import type { CollectionMode } from '../../contracts';
 import { CHARGE_STATUSES } from '../domain/charge-status';
 import type { BillingStanding, ChargeStatus } from '../domain/charge-status';
-import { CHARGE_KINDS, PAID_VIA } from '../entities/charge.entity';
-import type { ChargeKind, PaidVia } from '../entities/charge.entity';
+import { CHARGE_KINDS, GATEWAY_ERRORS, PAID_VIA } from '../entities/charge.entity';
+import type { ChargeKind, GatewayError, PaidVia } from '../entities/charge.entity';
 
 const COLLECTION_MODES: CollectionMode[] = ['platform', 'offline'];
 const STANDINGS: BillingStanding[] = ['em_dia', 'pendente', 'atrasado'];
@@ -141,6 +141,14 @@ export class ChargeDto extends StudentChargeDto {
 
   @ApiProperty({ type: String, enum: PAID_VIA, nullable: true })
   paidVia!: PaidVia | null;
+
+  @ApiProperty({
+    type: String,
+    enum: GATEWAY_ERRORS,
+    nullable: true,
+    description: 'Why there is no payment link for a platform charge',
+  })
+  gatewayError!: GatewayError | null;
 
   @ApiProperty({ type: String, format: 'date-time' })
   createdAt!: Date;

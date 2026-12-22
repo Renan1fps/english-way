@@ -12,6 +12,8 @@ const SECRET_FIELDS = ['password', 'token', 'taxId'];
 export const REDACT_PATHS = [
   'req.headers.cookie',
   'req.headers.authorization',
+  // Webhook signatures.
+  'req.headers["x-fake-signature"]',
   'res.headers["set-cookie"]',
   // Query errors carry the bound values.
   'err.parameters',

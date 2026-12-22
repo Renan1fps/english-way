@@ -36,6 +36,11 @@ const envSchema = z.object({
   TRIAL_DAYS: z.coerce.number().int().positive().default(DEFAULT_TRIAL_DAYS),
   // Days after the due date before an unpaid charge is marked overdue.
   CHARGE_GRACE_DAYS: z.coerce.number().int().min(0).default(0),
+  // Global kill switch: while off, every new charge is collected offline.
+  PLATFORM_PAYMENTS_ENABLED: z.enum(['true', 'false', '']).default('false'),
+  PAYMENT_GATEWAY: z.enum(['fake', '']).default('fake'),
+  // Signs the fake gateway webhooks. Without it each process uses a random one.
+  FAKE_GATEWAY_SECRET: optionalText,
   // S3-compatible storage (MinIO locally, R2 in production). File uploads stay off until the
   // region, bucket and both keys are set. Leave the endpoint empty for AWS S3.
   S3_ENDPOINT: optionalText.pipe(httpUrl.optional()),

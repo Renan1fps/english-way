@@ -32,7 +32,8 @@ export class ChargesService {
 
   /**
    * For background work that only holds a charge id. Repeating it changes nothing. A payment
-   * for a canceled charge leaves it canceled, and is logged for a manual follow-up.
+   * for a canceled charge leaves it canceled. That one, and a second payment of a charge
+   * already paid offline, are logged for a manual follow-up.
    */
   async markPaidFromGateway(chargeId: string, payment: GatewayPayment): Promise<void> {
     const found = await this.repository.findOneByOrFail({ id: chargeId });
@@ -41,8 +42,16 @@ export class ChargesService {
       event: 'pay',
       changes: { paidAt: occurredAt, paidVia: 'platform', gateway },
     });
-    if (!outcome.ok && outcome.reason === 'canceled') {
+    if (!outcome.ok) await this.reportUnapplied(chargeId, gateway, outcome.reason);
+  }
+
+  private async reportUnapplied(chargeId: string, gateway: string, reason: string) {
+    if (reason === 'canceled') {
       this.logger.warn({ chargeId, gateway }, 'Payment received for a canceled charge');
+      return;
+    }
+    if (await this.repository.existsBy({ id: chargeId, paidVia: 'offline' })) {
+      this.logger.warn({ chargeId, gateway }, 'Payment received for a charge paid offline');
     }
   }
 

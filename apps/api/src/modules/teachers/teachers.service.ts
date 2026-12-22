@@ -57,6 +57,10 @@ export class TeachersService {
     return this.teachers.existsBy({ id: teacherId, platformPaymentsEnabled: true });
   }
 
+  async enablePlatformPayments(teacherId: string, tx: EntityManager): Promise<void> {
+    await tx.getRepository(Teacher).update({ id: teacherId }, { platformPaymentsEnabled: true });
+  }
+
   async updateProfile(
     teacherId: string,
     changes: UpdateTeacherProfileDto,

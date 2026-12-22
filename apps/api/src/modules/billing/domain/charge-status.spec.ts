@@ -1,4 +1,4 @@
-import { billingStanding, transitionCharge } from './charge-status';
+import { billingStanding, isOpenCharge, transitionCharge } from './charge-status';
 
 describe('transitionCharge', () => {
   test.each([
@@ -32,5 +32,16 @@ describe('billingStanding', () => {
     [['pending', 'overdue'], 'atrasado'],
   ] as const)('Deve classificar %j como %s', (statuses, standing) => {
     expect(billingStanding([...statuses])).toBe(standing);
+  });
+});
+
+describe('isOpenCharge', () => {
+  test.each([
+    ['pending', true],
+    ['overdue', true],
+    ['paid', false],
+    ['canceled', false],
+  ] as const)('Deve responder que %s em aberto é %s', (status, open) => {
+    expect(isOpenCharge(status)).toBe(open);
   });
 });

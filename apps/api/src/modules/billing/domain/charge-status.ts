@@ -30,3 +30,10 @@ export function billingStanding(statuses: ChargeStatus[]): BillingStanding {
   if (statuses.includes('overdue')) return 'atrasado';
   return statuses.includes('pending') ? 'pendente' : 'em_dia';
 }
+
+export const OPEN_CHARGE_STATUSES: ChargeStatus[] = ['pending', 'overdue'];
+
+/** Still owed, so it can be paid or canceled. */
+export function isOpenCharge(status: ChargeStatus): boolean {
+  return OPEN_CHARGE_STATUSES.includes(status);
+}

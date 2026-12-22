@@ -15,6 +15,10 @@ const PUBLIC_ROUTES = [
   'POST /api/v1/auth/password/forgot',
   'POST /api/v1/auth/password/reset',
   'POST /api/v1/auth/register',
+  // Refused in production.
+  'POST /api/v1/dev/fake-gateway/charges/:externalChargeId/pay',
+  // Authenticated by the signature of the delivery.
+  'POST /api/v1/webhooks/payments/:gateway',
 ];
 
 // Nest mounts its middleware (the request logger) as a catch-all on the bare prefix.

@@ -31,11 +31,11 @@ export function toChargeSummary(charge: Charge): ChargeSummary {
 export function toChargeDto(charge: Charge, studentName: string): ChargeDto {
   const { id, studentId, contractId, amountCents, dueOn, periodStart, periodEnd } = charge;
   const { description, status, collectionMode, kind, paidAt, paidVia } = charge;
-  const { paymentUrl, pixCopyPaste, createdAt } = charge;
+  const { paymentUrl, pixCopyPaste, gatewayError, createdAt } = charge;
   return {
     ...{ id, studentId, studentName, contractId, amountCents, dueOn, periodStart, periodEnd },
     ...{ description, status, collectionMode, kind, paidAt, paidVia },
-    ...{ paymentUrl, pixCopyPaste, createdAt },
+    ...{ paymentUrl, pixCopyPaste, gatewayError, createdAt },
   };
 }
 
