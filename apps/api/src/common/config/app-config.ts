@@ -4,6 +4,15 @@ import type { Env } from './env.schema';
 
 export type GoogleCredentials = { clientId: string; clientSecret: string; redirectUri: string };
 
+export type StorageSettings = {
+  endpoint?: string;
+  region: string;
+  bucket: string;
+  accessKeyId: string;
+  secretAccessKey: string;
+  forcePathStyle: boolean;
+};
+
 @Injectable()
 export class AppConfig {
   constructor(private readonly config: ConfigService<Env, true>) {}
@@ -51,6 +60,18 @@ export class AppConfig {
     const redirectUri = this.get('GOOGLE_REDIRECT_URI');
     if (!clientId || !clientSecret || !redirectUri) return null;
     return { clientId, clientSecret, redirectUri };
+  }
+
+  /** Null until the region, the bucket and both keys are set. */
+  get storage(): StorageSettings | null {
+    const region = this.get('S3_REGION');
+    const bucket = this.get('S3_BUCKET');
+    const accessKeyId = this.get('S3_ACCESS_KEY_ID');
+    const secretAccessKey = this.get('S3_SECRET_ACCESS_KEY');
+    if (!region || !bucket || !accessKeyId || !secretAccessKey) return null;
+    const endpoint = this.get('S3_ENDPOINT');
+    const forcePathStyle = this.get('S3_FORCE_PATH_STYLE') === 'true';
+    return { endpoint, region, bucket, accessKeyId, secretAccessKey, forcePathStyle };
   }
 
   get encryptionKey(): Buffer {

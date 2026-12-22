@@ -6,8 +6,10 @@ import { CryptoModule } from './common/crypto';
 import { HealthModule } from './common/health';
 import { JobsModule } from './common/jobs';
 import { LoggingModule } from './common/logging/logging.module';
+import { StorageModule } from './common/storage';
 import { DatabaseModule } from './database/database.module';
 import { AuthModule } from './modules/auth';
+import { MaterialsModule } from './modules/materials';
 import { PoliciesModule } from './modules/policies';
 import { ContractsModule } from './modules/contracts';
 import { StudentsModule } from './modules/students';
@@ -22,12 +24,14 @@ import { TeachersModule } from './modules/teachers';
     ClockModule,
     CryptoModule,
     HealthModule,
+    StorageModule,
     AuthModule,
     JobsModule,
     TeachersModule,
     StudentsModule,
     PoliciesModule,
     ContractsModule,
+    MaterialsModule,
   ],
 })
 export class AppModule {}

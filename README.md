@@ -121,6 +121,24 @@ only enqueues (`apps/api/src/common/jobs/`).
 - In tests, `runJob(app, name, data)` calls a handler directly and `RecordingJobsService` replaces
   `JobsService`.
 
+## File storage
+
+Materials are stored in S3-compatible storage (`apps/api/src/common/storage/`). The browser sends the
+file straight to a presigned URL, so the API never receives it. URLs last 10 minutes, and files are
+limited to 20 MB and to PDF, image, audio, docx and pptx types.
+
+Locally, start MinIO and create the bucket once, then copy the `S3_*` values from `.env.example`:
+
+```bash
+docker compose --profile storage up -d
+docker compose --profile storage exec minio mkdir /data/teacherhub
+```
+
+In production the bucket stays private and needs a CORS rule that allows `PUT` with the
+`Content-Type` header from the web origin.
+
+In tests, `InMemoryStorage` replaces `StorageService`.
+
 ## Docker image
 
 The API and the worker share one image, built from the repository root.

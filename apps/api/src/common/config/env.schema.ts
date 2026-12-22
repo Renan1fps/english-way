@@ -31,6 +31,14 @@ const envSchema = z.object({
   GOOGLE_CLIENT_SECRET: optionalText,
   GOOGLE_REDIRECT_URI: optionalText.pipe(httpUrl.optional()),
   TRIAL_DAYS: z.coerce.number().int().positive().default(DEFAULT_TRIAL_DAYS),
+  // S3-compatible storage (MinIO locally, R2 in production). File uploads stay off until the
+  // region, bucket and both keys are set. Leave the endpoint empty for AWS S3.
+  S3_ENDPOINT: optionalText.pipe(httpUrl.optional()),
+  S3_REGION: optionalText,
+  S3_BUCKET: optionalText,
+  S3_ACCESS_KEY_ID: optionalText,
+  S3_SECRET_ACCESS_KEY: optionalText,
+  S3_FORCE_PATH_STYLE: z.enum(['true', 'false', '']).default('false'),
   SENTRY_DSN: optionalText,
   GIT_SHA: optionalText,
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
