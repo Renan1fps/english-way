@@ -161,6 +161,11 @@ docker run --env-file .env teacherhub-api                       # API
 docker run --env-file .env teacherhub-api node dist/worker.js   # worker
 ```
 
+## Deploy
+
+[DEPLOY.md](DEPLOY.md) (in Portuguese) is the step-by-step guide: API and worker on Railway, web on
+Vercel, the dev environment, every variable and rollback. The variable templates are in `deploy/`.
+
 ## CI
 
 `.github/workflows/ci.yml` runs on every push and pull request: `npm ci`, `format:check`, `lint`,
