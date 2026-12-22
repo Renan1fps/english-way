@@ -4,7 +4,19 @@ import TeacherLayout from '@/app/(teacher)/app/layout';
 import StudentLayout from '@/app/(student)/aluno/layout';
 
 const location = vi.hoisted(() => ({ pathname: '/app' }));
-vi.mock('next/navigation', () => ({ usePathname: () => location.pathname }));
+vi.mock('next/navigation', () => ({
+  usePathname: () => location.pathname,
+  redirect: (path: string) => {
+    throw new Error(`redirect:${path}`);
+  },
+}));
+const session = vi.hoisted(() => ({ getMe: vi.fn() }));
+vi.mock('@/lib/api/me', () => session);
+
+const teacherMe = {
+  teacher: { subscriptionStatus: 'active', trialEndsAt: '2027-01-01T00:00:00Z' },
+  enrollments: [],
+};
 
 const linksIn = (nav: HTMLElement) =>
   within(nav)
@@ -12,9 +24,10 @@ const linksIn = (nav: HTMLElement) =>
     .map((link) => [link.textContent, link.getAttribute('href')]);
 
 describe('Layout do professor', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     location.pathname = '/app/alunos';
-    render(<TeacherLayout>conteúdo</TeacherLayout>);
+    session.getMe.mockResolvedValue(teacherMe);
+    render(await TeacherLayout({ children: 'conteúdo' }));
   });
 
   test('Deve mostrar a tela dentro da região principal', () => {
@@ -52,5 +65,30 @@ describe('Layout do aluno', () => {
       ['Pagamentos', '/aluno/pagamentos'],
     ]);
     expect(screen.getByRole('main')).toHaveTextContent('conteúdo');
+  });
+});
+
+describe('Acesso à área do professor', () => {
+  test.each([
+    [null, '/entrar'],
+    [{ teacher: null, enrollments: [] }, '/entrar'],
+    [{ teacher: null, enrollments: [{ studentId: 'a' }] }, '/aluno'],
+  ])('Não deve abrir a área para quem não é professor (%#)', async (me, path) => {
+    session.getMe.mockResolvedValue(me);
+
+    await expect(TeacherLayout({ children: null })).rejects.toThrow(`redirect:${path}`);
+  });
+
+  test('Deve avisar quantos dias restam do teste', async () => {
+    vi.useFakeTimers({ now: new Date('2027-01-10T12:00:00Z') });
+    session.getMe.mockResolvedValue({
+      ...teacherMe,
+      teacher: { subscriptionStatus: 'trialing', trialEndsAt: '2027-01-13T12:00:00Z' },
+    });
+
+    render(await TeacherLayout({ children: null }));
+
+    expect(screen.getByRole('note')).toHaveTextContent('termina em 3 dias');
+    vi.useRealTimers();
   });
 });

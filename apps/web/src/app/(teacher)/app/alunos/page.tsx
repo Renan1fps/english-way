@@ -1,8 +1,9 @@
+import * as React from 'react';
 import type { Metadata } from 'next';
-import { PlaceholderScreen } from '@/components/layout/placeholder-screen';
+import { StudentList } from '@/components/students/student-list';
 
 export const metadata: Metadata = { title: 'Alunos' };
 
 export default function StudentsPage() {
-  return <PlaceholderScreen title="Alunos" description="Seus alunos aparecem aqui." />;
+  return <StudentList />;
 }

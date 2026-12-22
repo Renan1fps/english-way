@@ -1,0 +1,41 @@
+import { ApiError } from '@/lib/api/errors';
+
+const GENERIC_MESSAGE = 'Não foi possível concluir. Tente de novo em instantes.';
+
+// Problem codes of the API, and the codes Google sign-in sends to /entrar?erro=.
+const MESSAGES: Record<string, string> = {
+  INVALID_CREDENTIALS: 'E-mail ou senha incorretos.',
+  EMAIL_TAKEN: 'Este e-mail já tem uma conta. Entre ou redefina a senha.',
+  RATE_LIMITED: 'Muitas tentativas seguidas. Aguarde um pouco e tente de novo.',
+  TOKEN_INVALID: 'Este link é inválido ou já expirou. Peça um novo.',
+  UNAUTHENTICATED: 'Sua sessão terminou. Entre novamente.',
+  VALIDATION_FAILED: 'Confira os campos e tente de novo.',
+  NOT_FOUND: 'Não encontramos o que você procura.',
+  GOOGLE_UNAVAILABLE: 'A entrada com Google está indisponível. Use e-mail e senha.',
+  GOOGLE_CANCELLED: 'A entrada com Google foi cancelada.',
+  GOOGLE_STATE_INVALID: 'A entrada com Google demorou demais. Tente de novo.',
+  GOOGLE_EMAIL_UNVERIFIED: 'Confirme o e-mail da sua conta Google antes de entrar.',
+  GOOGLE_ACCOUNT_CONFLICT: 'Este e-mail já está ligado a outra conta Google.',
+  GOOGLE_FAILED: 'Não foi possível entrar com o Google. Tente de novo.',
+  INVITE_INVALID: 'Este convite é inválido ou já expirou. Peça um novo ao seu professor.',
+  INVITE_EMAIL_REQUIRED: 'Este convite não tem e-mail. Entre com o Google.',
+  ACCOUNT_EXISTS_LOGIN_REQUIRED: 'Você já tem uma conta. Entre para aceitar o convite.',
+  ALREADY_ENROLLED: 'Esta conta já é de outro aluno deste professor.',
+  STUDENT_ALREADY_LINKED: 'Este aluno já tem acesso à área do aluno.',
+  STUDENT_EMAIL_TAKEN: 'Já existe um aluno com este e-mail.',
+  POLICY_INVALID: 'Há um valor inválido na política. Confira e salve de novo.',
+  CSV_FILE_REQUIRED: 'Escolha um arquivo CSV.',
+  CSV_INVALID_TYPE: 'O arquivo precisa ser um CSV.',
+  CSV_INVALID: 'Não conseguimos ler o arquivo. Salve a planilha como CSV e envie de novo.',
+  CSV_MISSING_NAME_COLUMN: 'Falta a coluna "nome" na primeira linha da planilha.',
+  CSV_TOO_MANY_ROWS: 'Importe no máximo 500 alunos por vez.',
+  PAYLOAD_TOO_LARGE: 'O arquivo passa de 1 MB. Divida a planilha em partes.',
+};
+
+export function messageForCode(code: string): string {
+  return MESSAGES[code] ?? GENERIC_MESSAGE;
+}
+
+export function errorMessage(error: unknown): string {
+  return error instanceof ApiError ? messageForCode(error.code) : GENERIC_MESSAGE;
+}

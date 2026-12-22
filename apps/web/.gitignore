@@ -6,3 +6,7 @@ src/app/fonts/*.woff2
 src/app/fonts/*.woff2.tmp
 # Instructions for coding agents that `next dev` writes; CLAUDE.md is the project's own.
 AGENTS.md
+
+# Playwright output.
+test-results/
+playwright-report/

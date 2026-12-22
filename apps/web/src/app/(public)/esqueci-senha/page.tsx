@@ -1,13 +1,22 @@
+import * as React from 'react';
 import type { Metadata } from 'next';
-import { PlaceholderScreen } from '@/components/layout/placeholder-screen';
+import Link from 'next/link';
+import { AUTH_LINK_CLASS, AuthHeading } from '@/components/auth/auth-heading';
+import { ForgotPasswordForm } from '@/components/auth/forgot-password-form';
 
-export const metadata: Metadata = { title: 'Esqueci a senha' };
+export const metadata: Metadata = { title: 'Esqueci minha senha' };
 
 export default function ForgotPasswordPage() {
   return (
-    <PlaceholderScreen
-      title="Esqueci a senha"
-      description="O pedido de um link para criar outra senha aparece aqui."
-    />
+    <>
+      <AuthHeading
+        title="Esqueci minha senha"
+        description="Enviamos um link para você criar outra."
+      />
+      <ForgotPasswordForm />
+      <Link href="/entrar" className={`${AUTH_LINK_CLASS} mt-4`}>
+        Voltar para entrar
+      </Link>
+    </>
   );
 }
