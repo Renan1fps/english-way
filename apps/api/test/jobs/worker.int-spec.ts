@@ -90,7 +90,9 @@ describe('Processo worker', () => {
     const [error, context] = reported.mock.calls[0]!;
     expect(error).toHaveProperty('message', 'boom x');
     expect(context).toEqual({ tags: { job: 'test.fail' }, extra: { jobId: job!.id } });
-    await expect(app.get(DataSource).query('SELECT * FROM job_runs')).resolves.toEqual([]);
+    await expect(
+      app.get(DataSource).query("SELECT * FROM job_runs WHERE key LIKE 'test.fail:%'"),
+    ).resolves.toEqual([]);
   });
 
   test('Deve chamar o handler direto pelo runJob, sem a fila', async () => {

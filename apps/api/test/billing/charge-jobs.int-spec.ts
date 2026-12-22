@@ -145,7 +145,10 @@ describe('charges.generate', () => {
       await generate(context);
       const [charge] = await chargesOf(context, teacherId);
       expect(charge!.collectionMode).toBe(mode);
-      expect(context.jobs.jobs.map(({ name, data }) => ({ name, data }))).toEqual(
+      const gatewayJobs = context.jobs.jobs.filter(
+        (job) => job.name === 'charges.create-at-gateway',
+      );
+      expect(gatewayJobs.map(({ name, data }) => ({ name, data }))).toEqual(
         Array(enqueued).fill({
           name: 'charges.create-at-gateway',
           data: { chargeId: charge!.id },

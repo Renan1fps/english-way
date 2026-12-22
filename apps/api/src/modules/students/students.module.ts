@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from '../auth';
+import { NotificationsModule } from '../notifications';
 import { TeachersModule } from '../teachers';
 import { EnrollmentsController } from './enrollments.controller';
 import { EnrollmentsService } from './enrollments.service';
@@ -17,7 +18,12 @@ import { StudentsController } from './students.controller';
 import { StudentsService } from './students.service';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Student, LevelHistory]), AuthModule, TeachersModule],
+  imports: [
+    TypeOrmModule.forFeature([Student, LevelHistory]),
+    AuthModule,
+    NotificationsModule,
+    TeachersModule,
+  ],
   controllers: [
     ImportController,
     StudentsController,

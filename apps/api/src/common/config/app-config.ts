@@ -29,6 +29,13 @@ export class AppConfig {
     return this.get('MAIL_DRIVER');
   }
 
+  /** Null until the API key and the sender are set. */
+  get resend(): { apiKey: string; from: string } | null {
+    const apiKey = this.get('RESEND_API_KEY');
+    const from = this.get('MAIL_FROM');
+    return apiKey && from ? { apiKey, from } : null;
+  }
+
   get port(): number {
     return this.get('PORT');
   }

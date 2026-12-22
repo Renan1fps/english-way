@@ -26,6 +26,9 @@ export type StudentSummary = {
   status: StudentStatus;
 };
 
+/** How to reach a student outside the application. */
+export type StudentContact = Pick<Student, 'name' | 'email' | 'phone' | 'userId'>;
+
 function toSummary({ id, teacherId, userId, name, email, status }: Student): StudentSummary {
   return { id, teacherId, userId, name, email, status };
 }
@@ -45,6 +48,11 @@ export class StudentsService {
   async getForTeacher(teacherId: string, id: string, tx?: EntityManager): Promise<StudentSummary> {
     const students = tx ? new TenantRepository(tx.getRepository(Student)) : this.students;
     return toSummary(await students.findOneOrFail(teacherId, id));
+  }
+
+  async getContact(teacherId: string, id: string): Promise<StudentContact> {
+    const { name, email, phone, userId } = await this.students.findOneOrFail(teacherId, id);
+    return { name, email, phone, userId };
   }
 
   /** Names by id, for lists that show who each item belongs to. */

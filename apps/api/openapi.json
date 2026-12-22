@@ -893,6 +893,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateInviteDto"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
             "description": "Replaces earlier unused invites",
@@ -915,6 +925,9 @@
           },
           "409": {
             "description": "STUDENT_ALREADY_LINKED"
+          },
+          "422": {
+            "description": "STUDENT_EMAIL_REQUIRED"
           }
         },
         "security": [
@@ -3661,6 +3674,191 @@
           "student"
         ]
       }
+    },
+    "/teacher/share/lesson-summary/{lessonId}": {
+      "get": {
+        "operationId": "ShareController_lessonSummary",
+        "parameters": [
+          {
+            "name": "lessonId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          },
+          "403": {
+            "description": "NOT_A_TEACHER"
+          },
+          "404": {
+            "description": "NOT_FOUND or LESSON_LOG_NOT_FOUND"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "teacher"
+        ]
+      }
+    },
+    "/teacher/share/charge/{chargeId}": {
+      "get": {
+        "operationId": "ShareController_charge",
+        "parameters": [
+          {
+            "name": "chargeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          },
+          "403": {
+            "description": "NOT_A_TEACHER"
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "teacher"
+        ]
+      }
+    },
+    "/teacher/share/reminder/{lessonId}": {
+      "get": {
+        "operationId": "ShareController_reminder",
+        "parameters": [
+          {
+            "name": "lessonId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          },
+          "403": {
+            "description": "NOT_A_TEACHER"
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          },
+          "409": {
+            "description": "LESSON_NOT_SCHEDULED"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "teacher"
+        ]
+      }
+    },
+    "/teacher/share/makeup/{lessonId}": {
+      "get": {
+        "operationId": "ShareController_makeup",
+        "parameters": [
+          {
+            "name": "lessonId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          },
+          "403": {
+            "description": "NOT_A_TEACHER"
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          },
+          "409": {
+            "description": "LESSON_NOT_SCHEDULED"
+          },
+          "422": {
+            "description": "LESSON_NOT_MAKEUP"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "teacher"
+        ]
+      }
     }
   },
   "info": {
@@ -4182,6 +4380,15 @@
           "assessedOn",
           "note"
         ]
+      },
+      "CreateInviteDto": {
+        "type": "object",
+        "properties": {
+          "sendEmail": {
+            "type": "boolean",
+            "description": "Also email the invite link to the student"
+          }
+        }
       },
       "InviteDto": {
         "type": "object",
@@ -6448,6 +6655,24 @@
           "paidAt",
           "paymentUrl",
           "pixCopyPaste"
+        ]
+      },
+      "ShareDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "The message, in Portuguese"
+          },
+          "whatsappUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "`https://wa.me/<digits>?text=<message>`"
+          }
+        },
+        "required": [
+          "text",
+          "whatsappUrl"
         ]
       }
     }

@@ -1,5 +1,6 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import type { Response } from 'express';
+import { randomUUID } from 'node:crypto';
 import { DataSource, EntityManager } from 'typeorm';
 import type { AuthUser } from '../../common/auth';
 import { Clock } from '../../common/clock';
@@ -8,8 +9,8 @@ import { isUniqueViolation, runInTransaction } from '../../common/db';
 import { ProblemException } from '../../common/errors';
 import { TenantRepository } from '../../common/tenant';
 import { AuthService } from '../auth';
+import { EmailQueue, inviteText, toShare } from '../notifications';
 import { TeachersService } from '../teachers';
-import { buildInviteShare } from './domain/invite-share';
 import type { AcceptInviteDto } from './dto/accept-invite.dto';
 import type { InviteDto, InvitePreviewDto } from './dto/invite.dto';
 import { Student } from './entities/student.entity';
@@ -18,6 +19,10 @@ export const INVITE_TTL_MS = 14 * 24 * 60 * 60 * 1000;
 
 const INVITE_PATH = '/convite/';
 const LINK_CONSTRAINT = 'students_teacher_id_user_id_key';
+
+type InviteRequest = { teacherId: string; studentId: string; sendEmail?: boolean };
+
+type InviteEmail = { student: Student; inviteUrl: string };
 
 export type Acceptance = {
   token: string;
@@ -38,6 +43,14 @@ function alreadyLinked(): ProblemException {
   );
 }
 
+function emailRequired(): ProblemException {
+  return new ProblemException(
+    HttpStatus.UNPROCESSABLE_ENTITY,
+    'STUDENT_EMAIL_REQUIRED',
+    'This student has no email to send the invite to',
+  );
+}
+
 function passwordRequired(): ProblemException {
   return new ProblemException(HttpStatus.BAD_REQUEST, 'VALIDATION_FAILED', 'Request is invalid', {
     errors: [{ field: 'password', messages: ['password is required to create the account'] }],
@@ -50,19 +63,28 @@ export class InvitesService {
   constructor(
     private readonly auth: AuthService,
     private readonly teachers: TeachersService,
+    private readonly emails: EmailQueue,
     private readonly config: AppConfig,
     private readonly clock: Clock,
     private readonly dataSource: DataSource,
   ) {}
 
-  async create(teacherId: string, studentId: string): Promise<InviteDto> {
+  async create(request: InviteRequest): Promise<InviteDto> {
     const expiresAt = new Date(this.clock.now().getTime() + INVITE_TTL_MS);
-    const { student, token } = await runInTransaction(this.dataSource, (manager) =>
-      this.issue({ teacherId, studentId }, manager),
+    // Read before the transaction, so that it takes no second connection while holding the lock.
+    const { displayName } = await this.teachers.getById(request.teacherId);
+    const { student, inviteUrl } = await runInTransaction(this.dataSource, async (manager) => {
+      const issued = await this.issue(request, manager);
+      const url = new URL(`${INVITE_PATH}${issued.token}`, this.config.appUrl).toString();
+      const email = { student: issued.student, inviteUrl: url };
+      if (request.sendEmail) await this.sendByEmail(email, { teacherName: displayName, manager });
+      return email;
+    });
+    const share = toShare(
+      inviteText({ studentName: student.name, link: inviteUrl }),
+      student.phone,
     );
-    const inviteUrl = new URL(`${INVITE_PATH}${token}`, this.config.appUrl).toString();
-    const share = buildInviteShare({ studentName: student.name, phone: student.phone, inviteUrl });
-    return { inviteUrl, expiresAt, ...share };
+    return { inviteUrl, expiresAt, whatsappText: share.text, whatsappUrl: share.whatsappUrl };
   }
 
   async preview(token: string): Promise<InvitePreviewDto> {
@@ -97,10 +119,18 @@ export class InvitesService {
     await this.link(await this.redeem(token, manager), userId, manager);
   }
 
-  private async issue(
-    { teacherId, studentId }: { teacherId: string; studentId: string },
-    manager: EntityManager,
-  ) {
+  private async sendByEmail(
+    { student: { email, name }, inviteUrl }: InviteEmail,
+    { teacherName, manager }: { teacherName: string; manager: EntityManager },
+  ): Promise<void> {
+    if (!email) throw emailRequired();
+    await this.emails.enqueue(
+      { to: email, template: 'invite', data: { name, teacherName, link: inviteUrl } },
+      { idempotencyKey: `invite:${randomUUID()}`, tx: manager },
+    );
+  }
+
+  private async issue({ teacherId, studentId }: InviteRequest, manager: EntityManager) {
     const students = new TenantRepository(manager.getRepository(Student));
     await students.findOneOrFail(teacherId, studentId);
     // Locked, so that two concurrent requests cannot both leave a usable link.

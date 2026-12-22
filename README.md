@@ -95,7 +95,7 @@ Commit `openapi.json` after changing an endpoint or a DTO: the web app generates
 ### Authentication
 
 Every route needs the `th_session` cookie unless it is marked `@Public()`. With the default
-`MAIL_DRIVER=console` nothing is sent: in development, the verification link is in the API log.
+`MAIL_DRIVER=console` nothing is sent: in development, the verification link is in the worker log.
 
 Rate limits on `/api/v1/auth` are counted in memory, so each API instance has its own. The visitor
 is the first `X-Forwarded-For` address, because behind the Vercel rewrite the proxy only sees
@@ -120,6 +120,17 @@ only enqueues (`apps/api/src/common/jobs/`).
   answers 200, because restarting the API does not help a lagging worker.
 - In tests, `runJob(app, name, data)` calls a handler directly and `RecordingJobsService` replaces
   `JobsService`.
+
+## Email and notifications
+
+Emails are sent by the worker, from the `notifications.send-email` job, with 3 retries. Without a
+running worker they stay queued, so with `MAIL_DRIVER=console` run the worker too to see the links.
+Send with `EmailQueue.enqueue(mail, { idempotencyKey, tx })`; the link is encrypted in the queue.
+`MAIL_DRIVER=resend` needs `RESEND_API_KEY` and `MAIL_FROM`.
+
+The worker also emails lesson reminders (hourly, 23 to 24 hours ahead) and charge notices (on
+creation, and daily at 09:00 in Brasília: 3 days before the due date, then 1 and 7 days after).
+`GET /api/v1/teacher/share/...` returns the WhatsApp messages a teacher sends by hand.
 
 ## File storage
 

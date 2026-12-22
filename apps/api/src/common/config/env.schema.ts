@@ -21,6 +21,9 @@ const envSchema = z.object({
   API_URL: httpUrl,
   SESSION_SECRET: z.string().min(SESSION_SECRET_MIN_LENGTH),
   MAIL_DRIVER: z.enum(['console', 'memory', 'resend']).default('console'),
+  // Both are needed when MAIL_DRIVER=resend.
+  RESEND_API_KEY: optionalText,
+  MAIL_FROM: optionalText,
   ENCRYPTION_KEY: z
     .base64()
     .refine((key) => Buffer.from(key, 'base64').length === ENCRYPTION_KEY_BYTES, {

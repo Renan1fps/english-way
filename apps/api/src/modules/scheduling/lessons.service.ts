@@ -92,6 +92,18 @@ export class LessonsService {
     return this.list(teacherId, { ...period, studentId });
   }
 
+  /** Across all teachers, for reminders: the scheduled lessons that start in the period. */
+  async listStartingBetween({ from, to }: LessonPeriod): Promise<LessonSummary[]> {
+    const found = await this.dataSource
+      .getRepository(Lesson)
+      .createQueryBuilder('lesson')
+      .where(`lesson.status = 'scheduled'`)
+      .andWhere('lesson.startsAt >= :from AND lesson.startsAt < :to', { from, to })
+      .orderBy('lesson.startsAt', 'ASC')
+      .getMany();
+    return found.map(toLessonSummary);
+  }
+
   /** Scheduled lessons that have ended and wait for the teacher to say what happened. */
   async listPendingConfirmation(teacherId: string): Promise<LessonSummary[]> {
     const pending = await this.lessons(this.dataSource.manager)

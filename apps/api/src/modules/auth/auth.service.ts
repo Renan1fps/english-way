@@ -1,11 +1,12 @@
-import { HttpStatus, Injectable, Logger } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import type { Response } from 'express';
 import { DataSource, EntityManager } from 'typeorm';
 import type { AuthUser } from '../../common/auth';
 import { AppConfig } from '../../common/config';
 import { runInTransaction } from '../../common/db';
 import { ProblemException } from '../../common/errors';
-import { Mailer } from '../notifications';
+import { EmailQueue } from '../notifications';
 import { AuthHooks } from './auth-hooks';
 import type { LoginDto } from './dto/login.dto';
 import type { MeDto } from './dto/me.dto';
@@ -22,18 +23,14 @@ export const EMAIL_VERIFY_TTL_MS = 48 * 60 * 60 * 1000;
 // The web page that posts the token to /auth/email/verify.
 const EMAIL_VERIFY_PATH = '/verificar-email';
 
-type Registration = { user: UserSummary; token: string };
-
 @Injectable()
 export class AuthService {
-  private readonly logger = new Logger(AuthService.name);
-
   constructor(
     private readonly users: UsersService,
     private readonly sessions: SessionsService,
     private readonly tokens: TokensService,
     private readonly hooks: AuthHooks,
-    private readonly mailer: Mailer,
+    private readonly emails: EmailQueue,
     private readonly config: AppConfig,
     private readonly dataSource: DataSource,
   ) {}
@@ -87,11 +84,10 @@ export class AuthService {
   }
 
   async register(input: RegisterDto, response: Response): Promise<UserSummary> {
-    const { user, token } = await runInTransaction(this.dataSource, (manager) =>
+    const user = await runInTransaction(this.dataSource, (manager) =>
       this.createRegisteredUser(input, manager),
     );
     await this.sessions.start(user.id, response);
-    await this.sendVerificationAfterSignUp(user, token);
     return user;
   }
 
@@ -127,38 +123,31 @@ export class AuthService {
   async resendVerification({ userId }: AuthUser): Promise<void> {
     const user = await this.requireUser(userId);
     if (user.emailVerified) return;
-    const token = await this.tokens.issue('email_verify', { userId, ttl: EMAIL_VERIFY_TTL_MS });
-    await this.sendVerification(user, token);
+    await runInTransaction(this.dataSource, (manager) => this.sendVerification(user, manager));
   }
 
   private async createRegisteredUser(
     input: RegisterDto,
     manager: EntityManager,
-  ): Promise<Registration> {
+  ): Promise<UserSummary> {
     const user = await this.users.createWithPassword(input, manager);
     await this.hooks.userRegistered(user, manager);
-    const subject = { userId: user.id, ttl: EMAIL_VERIFY_TTL_MS };
-    return { user, token: await this.tokens.issue('email_verify', subject, manager) };
+    await this.sendVerification(user, manager);
+    return user;
   }
 
-  // The account already exists, so a mail failure must not turn the sign-up into an error that
-  // would only answer EMAIL_TAKEN on retry. The user can ask for the email again.
-  private async sendVerificationAfterSignUp(user: UserSummary, token: string): Promise<void> {
-    try {
-      await this.sendVerification(user, token);
-    } catch (error) {
-      this.logger.error({ err: error, userId: user.id }, 'Could not send the verification email');
-    }
-  }
-
-  private sendVerification({ email, name }: UserSummary, token: string): Promise<void> {
+  private async sendVerification(
+    { id, email, name }: UserSummary,
+    manager: EntityManager,
+  ): Promise<void> {
+    const subject = { userId: id, ttl: EMAIL_VERIFY_TTL_MS };
+    const token = await this.tokens.issue('email_verify', subject, manager);
     const link = new URL(EMAIL_VERIFY_PATH, this.config.appUrl);
     link.searchParams.set('token', token);
-    return this.mailer.send({
-      to: email,
-      template: 'email-verify',
-      data: { name, link: link.toString() },
-    });
+    await this.emails.enqueue(
+      { to: email, template: 'email-verify', data: { name, link: link.toString() } },
+      { idempotencyKey: `email-verify:${randomUUID()}`, tx: manager },
+    );
   }
 
   private async requireUser(userId: string): Promise<UserSummary> {

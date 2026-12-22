@@ -8,4 +8,4 @@ export { LevelDto } from './dto/level.dto';
 export { LevelsService } from './levels.service';
 export { StudentsModule } from './students.module';
 export { StudentsService } from './students.service';
-export type { StudentSummary } from './students.service';
+export type { StudentContact, StudentSummary } from './students.service';

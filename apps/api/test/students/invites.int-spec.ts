@@ -112,6 +112,34 @@ describe('POST /api/v1/teacher/students/:id/invite', () => {
   });
 });
 
+describe('POST /api/v1/teacher/students/:id/invite por email', () => {
+  test('Não deve enviar email sem pedido do professor', async () => {
+    await invite();
+    expect(context.mailer.sent).toEqual([]);
+  });
+
+  test('Deve enviar o convite ao email do aluno quando pedido', async () => {
+    const url = invitePath(student.id);
+    const response = await teacher.post(url).send({ sendEmail: true }).expect(201);
+    expect(context.mailer.sent).toEqual([
+      {
+        to: 'bruno@example.com',
+        template: 'invite',
+        data: { name: 'Bruno Lima', teacherName: 'Marina Duarte', link: response.body.inviteUrl },
+      },
+    ]);
+  });
+
+  test('Não deve enviar, nem trocar o convite, de um aluno sem email', async () => {
+    const other = await createStudent(context.dataSource, { teacherId });
+    const token = await invite(other.id);
+    const url = invitePath(other.id);
+    const response = await teacher.post(url).send({ sendEmail: true }).expect(422);
+    expect(response.body.code).toBe('STUDENT_EMAIL_REQUIRED');
+    await preview(token).expect(200);
+  });
+});
+
 describe('GET /api/v1/auth/invites/:token', () => {
   test('Deve mostrar quem convidou e quem foi convidado', async () => {
     const response = await preview(await invite()).expect(200);

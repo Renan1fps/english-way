@@ -1,0 +1,95 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`Deve montar o email charge-created em português, com o link 1`] = `
+{
+  "html": "<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Nova cobrança de Marina</title></head><body><p>Olá Ana!</p><p>Marina registrou uma nova cobrança.</p><p>Mensalidade: R$ 400,00, vencimento em 20/01/2027.</p><p><a href="https://app.test/x?token=abc&amp;y=1">Ver pagamentos</a></p></body></html>",
+  "subject": "Nova cobrança de Marina",
+  "text": "Olá Ana!
+
+Marina registrou uma nova cobrança.
+
+Mensalidade: R$ 400,00, vencimento em 20/01/2027.
+
+Ver pagamentos: https://app.test/x?token=abc&y=1",
+}
+`;
+
+exports[`Deve montar o email charge-overdue em português, com o link 1`] = `
+{
+  "html": "<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Cobrança em atraso com Marina</title></head><body><p>Olá Ana!</p><p>Há uma cobrança em atraso com Marina.</p><p>Mensalidade: R$ 400,00, vencimento em 20/01/2027.</p><p>Se você já pagou, desconsidere este aviso.</p><p><a href="https://app.test/x?token=abc&amp;y=1">Ver pagamentos</a></p></body></html>",
+  "subject": "Cobrança em atraso com Marina",
+  "text": "Olá Ana!
+
+Há uma cobrança em atraso com Marina.
+
+Mensalidade: R$ 400,00, vencimento em 20/01/2027.
+
+Se você já pagou, desconsidere este aviso.
+
+Ver pagamentos: https://app.test/x?token=abc&y=1",
+}
+`;
+
+exports[`Deve montar o email charge-reminder em português, com o link 1`] = `
+{
+  "html": "<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Sua cobrança vence em 20/01/2027</title></head><body><p>Olá Ana!</p><p>Lembrete da sua cobrança com Marina.</p><p>Mensalidade: R$ 400,00, vencimento em 20/01/2027.</p><p><a href="https://app.test/x?token=abc&amp;y=1">Ver pagamentos</a></p></body></html>",
+  "subject": "Sua cobrança vence em 20/01/2027",
+  "text": "Olá Ana!
+
+Lembrete da sua cobrança com Marina.
+
+Mensalidade: R$ 400,00, vencimento em 20/01/2027.
+
+Ver pagamentos: https://app.test/x?token=abc&y=1",
+}
+`;
+
+exports[`Deve montar o email email-verify em português, com o link 1`] = `
+{
+  "html": "<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Confirme seu email no TeacherHub</title></head><body><p>Olá Ana!</p><p>Confirme seu email para concluir seu cadastro.</p><p><a href="https://app.test/x?token=abc&amp;y=1">Confirmar email</a></p></body></html>",
+  "subject": "Confirme seu email no TeacherHub",
+  "text": "Olá Ana!
+
+Confirme seu email para concluir seu cadastro.
+
+Confirmar email: https://app.test/x?token=abc&y=1",
+}
+`;
+
+exports[`Deve montar o email invite em português, com o link 1`] = `
+{
+  "html": "<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Marina convidou você para o TeacherHub</title></head><body><p>Olá Ana!</p><p>Marina criou seu acesso à área de alunos no TeacherHub.</p><p><a href="https://app.test/x?token=abc&amp;y=1">Criar meu acesso</a></p></body></html>",
+  "subject": "Marina convidou você para o TeacherHub",
+  "text": "Olá Ana!
+
+Marina criou seu acesso à área de alunos no TeacherHub.
+
+Criar meu acesso: https://app.test/x?token=abc&y=1",
+}
+`;
+
+exports[`Deve montar o email lesson-reminder em português, com o link 1`] = `
+{
+  "html": "<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Lembrete: sua aula é segunda-feira, 18/01 às 10:00</title></head><body><p>Olá Ana!</p><p>Sua aula com Marina é segunda-feira, 18/01 às 10:00.</p><p><a href="https://app.test/x?token=abc&amp;y=1">Ver minhas aulas</a></p></body></html>",
+  "subject": "Lembrete: sua aula é segunda-feira, 18/01 às 10:00",
+  "text": "Olá Ana!
+
+Sua aula com Marina é segunda-feira, 18/01 às 10:00.
+
+Ver minhas aulas: https://app.test/x?token=abc&y=1",
+}
+`;
+
+exports[`Deve montar o email password-reset em português, com o link 1`] = `
+{
+  "html": "<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Redefina sua senha do TeacherHub</title></head><body><p>Olá Ana!</p><p>Recebemos um pedido para redefinir sua senha. O link vale por 1 hora.</p><p>Se não foi você, ignore este email.</p><p><a href="https://app.test/x?token=abc&amp;y=1">Redefinir senha</a></p></body></html>",
+  "subject": "Redefina sua senha do TeacherHub",
+  "text": "Olá Ana!
+
+Recebemos um pedido para redefinir sua senha. O link vale por 1 hora.
+
+Se não foi você, ignore este email.
+
+Redefinir senha: https://app.test/x?token=abc&y=1",
+}
+`;

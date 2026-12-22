@@ -13,6 +13,7 @@ import { LessonLogsModule } from './modules/lesson-logs';
 import { BillingModule } from './modules/billing';
 import { MaterialsModule } from './modules/materials';
 import { PoliciesModule } from './modules/policies';
+import { RemindersModule } from './modules/reminders';
 import { SchedulingModule } from './modules/scheduling';
 import { ContractsModule } from './modules/contracts';
 import { StudentsModule } from './modules/students';
@@ -38,6 +39,7 @@ import { TeachersModule } from './modules/teachers';
     SchedulingModule,
     LessonLogsModule,
     BillingModule,
+    RemindersModule,
   ],
 })
 export class AppModule {}

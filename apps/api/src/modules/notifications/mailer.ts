@@ -1,7 +1,24 @@
+type AccountMail = { name: string; link: string };
+
+type ChargeMail = {
+  name: string;
+  teacherName: string;
+  description: string;
+  /** Already formatted, as are all the values a template shows. */
+  amount: string;
+  dueOn: string;
+  link: string;
+};
+
 /** The data each template needs. Add a template by adding its entry here. */
 export type MailTemplates = {
-  'email-verify': { name: string; link: string };
-  'password-reset': { name: string; link: string };
+  'email-verify': AccountMail;
+  'password-reset': AccountMail;
+  invite: AccountMail & { teacherName: string };
+  'lesson-reminder': AccountMail & { teacherName: string; startsAt: string };
+  'charge-created': ChargeMail;
+  'charge-reminder': ChargeMail;
+  'charge-overdue': ChargeMail;
 };
 
 export type MailTemplate = keyof MailTemplates;
@@ -10,6 +27,11 @@ export type Mail = {
   [T in MailTemplate]: { to: string; template: T; data: MailTemplates[T] };
 }[MailTemplate];
 
+export type SendOptions = {
+  /** Lets the provider drop a repeat of a delivery that it already accepted. */
+  idempotencyKey?: string;
+};
+
 export abstract class Mailer {
-  abstract send(mail: Mail): Promise<void>;
+  abstract send(mail: Mail, options?: SendOptions): Promise<void>;
 }
