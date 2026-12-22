@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { parseBRL } from './money';
+import { maskBRL, parseBRL } from './money';
 
 test.each([
   ['250', 25000],
@@ -13,4 +13,14 @@ test.each([
 
 test.each(['', 'abc', '12.50', '1,234', '-5'])('Não deve ler %s como valor', (text) => {
   expect(parseBRL(text)).toBeNull();
+});
+
+test.each([
+  ['', ''],
+  ['5', '0,05'],
+  ['125000', '1.250,00'],
+  ['1.250,005', '12.500,05'],
+  ['R$ abc', ''],
+])('Deve mascarar o valor digitado %s como %s', (typed, masked) => {
+  expect(maskBRL(typed)).toBe(masked);
 });

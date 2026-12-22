@@ -4,6 +4,8 @@ import * as React from 'react';
 import Link from 'next/link';
 import { ArrowRightIcon, VideoIcon } from 'lucide-react';
 import { BackLink } from '@/components/layout/back-link';
+import { useLessonLog } from '@/components/lesson-log/queries';
+import { ShareWhatsAppButton } from '@/components/sharing/share-whatsapp-button';
 import { EmptyState, ListSkeleton, LoadError } from '@/components/states/states';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -85,8 +87,37 @@ function LessonDetails({ lesson, timeZone }: DetailsProps) {
           </Button>
         )}
       </div>
+      <LessonSharing lesson={lesson} />
       <LessonActions lesson={lesson} timeZone={timeZone} />
     </>
+  );
+}
+
+// The messages the teacher can send the student about this lesson.
+function LessonSharing({ lesson }: { lesson: Lesson }) {
+  const { id, status, isMakeup } = lesson;
+  const now = new Date();
+  const log = useLessonLog(id, { enabled: isLoggable(lesson, now) });
+  const isUpcoming = status === 'scheduled' && !hasStarted(lesson, now);
+  if (!isUpcoming && !log.data) return null;
+  return (
+    <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+      {log.data && (
+        <ShareWhatsAppButton kind="lesson-summary" id={id}>
+          Enviar resumo no WhatsApp
+        </ShareWhatsAppButton>
+      )}
+      {isUpcoming && (
+        <ShareWhatsAppButton kind="reminder" id={id}>
+          Enviar lembrete no WhatsApp
+        </ShareWhatsAppButton>
+      )}
+      {isUpcoming && isMakeup && (
+        <ShareWhatsAppButton kind="makeup" id={id}>
+          Confirmar reposição no WhatsApp
+        </ShareWhatsAppButton>
+      )}
+    </div>
   );
 }
 

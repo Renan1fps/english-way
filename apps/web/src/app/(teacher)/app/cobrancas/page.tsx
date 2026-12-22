@@ -1,13 +1,13 @@
+import * as React from 'react';
 import type { Metadata } from 'next';
-import { PlaceholderScreen } from '@/components/layout/placeholder-screen';
+import { ChargesScreen } from '@/components/charges/charges-screen';
+import { getTeacherTimeZone } from '@/lib/teacher';
 
 export const metadata: Metadata = { title: 'Cobranças' };
 
-export default function ChargesPage() {
-  return (
-    <PlaceholderScreen
-      title="Cobranças"
-      description="Suas cobranças e os pagamentos recebidos aparecem aqui."
-    />
-  );
+type ChargesPageProps = { searchParams: Promise<{ aluno?: string }> };
+
+export default async function ChargesPage({ searchParams }: ChargesPageProps) {
+  const [{ aluno }, timeZone] = await Promise.all([searchParams, getTeacherTimeZone()]);
+  return <ChargesScreen timeZone={timeZone} initialStudentId={aluno} />;
 }

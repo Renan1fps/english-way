@@ -53,6 +53,7 @@ test('Deve criar um contrato mensal, ver as aulas na agenda e registrar uma', as
   await expect(page.getByText('Aula salva')).toBeVisible();
   // Saving goes back to the lesson.
   await expect(page).toHaveURL(/\/app\/aulas\/[^/?]+\?dia=/);
+  await expect(page.getByRole('button', { name: 'Enviar resumo no WhatsApp' })).toBeVisible();
   await page.goto(page.url().replace(/\?.*/, '') + `/registro?dia=${slot.toISODate()}`);
   await expect(page.getByLabel('Tópico da aula')).toHaveValue('Viagens');
   await expect(page.getByRole('list', { name: 'Vocabulário' })).toContainText('boarding pass');

@@ -45,6 +45,22 @@ const MESSAGES: Record<string, string> = {
   PACK_ALREADY_CHARGED: 'Já existe uma cobrança de pacote para este contrato nesta data.',
   PAUSE_OVERLAP: 'O contrato já está pausado em parte desse período.',
   PAUSE_ALREADY_STARTED: 'Só dá para remover uma pausa que ainda não começou.',
+  SUBSCRIPTION_REQUIRED:
+    'Sua assinatura está cancelada: dá para consultar, mas não alterar. Assine para continuar.',
+  PLAN_NOT_FOUND: 'Este plano não está mais disponível. Atualize a página.',
+  CHARGE_ALREADY_PAID: 'Esta cobrança já foi paga. Atualize a página.',
+  CHARGE_CANCELED: 'Esta cobrança foi cancelada. Atualize a página.',
+  FILE_TYPE_NOT_ALLOWED: 'Este tipo de arquivo não é aceito.',
+  STORAGE_NOT_CONFIGURED: 'O envio de arquivos está indisponível no momento.',
+  UPLOAD_NOT_FOUND: 'O envio do arquivo não foi concluído. Envie de novo.',
+  UPLOAD_ALREADY_USED: 'Este arquivo já foi salvo. Atualize a página.',
+  LESSON_STUDENT_MISMATCH: 'Esta aula é de outro aluno. Escolha outra.',
+  LESSON_LOG_NOT_FOUND: 'Registre a aula antes de enviar o resumo.',
+  LESSON_NOT_MAKEUP: 'Esta aula não é uma reposição.',
+  STUDENT_EMAIL_REQUIRED: 'Este aluno não tem e-mail. Cadastre um e-mail ou envie o link.',
+  PLATFORM_PAYMENTS_DISABLED: 'Os pagamentos pela plataforma ainda não estão disponíveis.',
+  PAYMENT_ACCOUNT_EXISTS: 'Você já tem uma conta de pagamentos. Atualize a página.',
+  GATEWAY_UNAVAILABLE: 'O processador de pagamentos não respondeu. Tente de novo mais tarde.',
 };
 
 // Codes whose wording differs when the teacher, not the student, reads them.

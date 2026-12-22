@@ -16,6 +16,7 @@ import {
   type LessonTimeValues,
 } from '@/components/lessons/lesson-fields';
 import { refreshLessons } from '@/components/lessons/queries';
+import { useStudents } from '@/components/students/queries';
 import { Button } from '@/components/ui/button';
 import { Form } from '@/components/ui/form';
 import {
@@ -120,11 +121,7 @@ function NewLessonForm({
 
 function StudentFields({ control }: { control: Control<NewLessonValues> }) {
   const studentId = useWatch({ control, name: 'studentId' });
-  const students = useQuery({
-    queryKey: ['students', { status: 'active' }],
-    queryFn: () =>
-      unwrap(api.GET('/teacher/students', { params: { query: { status: 'active' } } })),
-  });
+  const students = useStudents('active');
   const contracts = useQuery({
     queryKey: ['contracts', studentId],
     enabled: Boolean(studentId),

@@ -59,7 +59,7 @@ type FieldShellProps<Values extends FieldValues> = FieldProps<Values> & {
 };
 
 // Label above, the control bound to the form, then the hint and the error.
-function FieldShell<Values extends FieldValues>(props: FieldShellProps<Values>) {
+export function FieldShell<Values extends FieldValues>(props: FieldShellProps<Values>) {
   const { control, name, label, hint, children } = props;
   return (
     <FormField

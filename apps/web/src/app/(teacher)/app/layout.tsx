@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { redirect } from 'next/navigation';
 import { TeacherShell } from '@/components/layout/teacher-shell';
+import { SubscriptionBanner } from '@/components/subscription/subscription-banner';
 import { TrialBanner } from '@/components/teacher/trial-banner';
 import { getMe } from '@/lib/api/me';
 import { homeFor, SIGN_IN_PATH } from '@/lib/session';
@@ -16,6 +17,7 @@ export default async function TeacherLayout({ children }: Readonly<{ children: R
       {subscriptionStatus === 'trialing' && (
         <TrialBanner daysLeft={trialDaysLeft(trialEndsAt, new Date())} />
       )}
+      <SubscriptionBanner status={subscriptionStatus} />
       {children}
     </TeacherShell>
   );

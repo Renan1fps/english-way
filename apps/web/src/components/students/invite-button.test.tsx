@@ -46,4 +46,23 @@ describe('Convite do aluno', () => {
     await vi.waitFor(() => expect(chat.close).toHaveBeenCalled());
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
+
+  test('Deve enviar o convite por e-mail e mostrar o link novo', async () => {
+    const mailed = { ...INVITE, inviteUrl: 'http://localhost:3001/convite/novo' };
+    mocks.POST.mockResolvedValueOnce(apiResult(INVITE, 201)).mockResolvedValueOnce(
+      apiResult(mailed, 201),
+    );
+    renderWithQuery(<InviteButton studentId="s1" />);
+    await invite();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Enviar por e-mail' }));
+
+    await vi.waitFor(() =>
+      expect(screen.getByLabelText('Link do convite')).toHaveValue(mailed.inviteUrl),
+    );
+    expect(mocks.POST).toHaveBeenLastCalledWith('/teacher/students/{id}/invite', {
+      params: { path: { id: 's1' } },
+      body: { sendEmail: true },
+    });
+  });
 });

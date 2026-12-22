@@ -30,7 +30,12 @@ export const TEACHER_NAV: NavItem[] = [
   { href: '/app/alunos', label: 'Alunos', icon: UsersIcon },
   { href: '/app/cobrancas', label: 'Cobranças', icon: WalletIcon },
   { href: '/app/materiais', label: 'Materiais', icon: FileTextIcon },
-  { href: '/app/configuracoes', label: 'Configurações', icon: SettingsIcon },
+  {
+    href: '/app/configuracoes',
+    label: 'Configurações',
+    icon: SettingsIcon,
+    alsoActiveOn: ['/app/assinatura'],
+  },
 ];
 
 export function studentNav(studentId: string): NavItem[] {

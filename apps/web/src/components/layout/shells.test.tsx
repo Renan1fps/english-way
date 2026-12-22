@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { renderWithQuery } from '@/test/render';
 import TeacherLayout from '@/app/(teacher)/app/layout';
 import StudentLayout from '@/app/(student)/aluno/[sid]/layout';
 
@@ -31,7 +32,7 @@ describe('Layout do professor', () => {
   beforeEach(async () => {
     location.pathname = '/app/alunos';
     session.getMe.mockResolvedValue(teacherMe);
-    render(await TeacherLayout({ children: 'conteúdo' }));
+    renderWithQuery(await TeacherLayout({ children: 'conteúdo' }));
   });
 
   test('Deve mostrar a tela dentro da região principal', () => {
@@ -106,7 +107,7 @@ describe('Acesso à área do professor', () => {
       teacher: { subscriptionStatus: 'trialing', trialEndsAt: '2027-01-13T12:00:00Z' },
     });
 
-    render(await TeacherLayout({ children: null }));
+    renderWithQuery(await TeacherLayout({ children: null }));
 
     expect(screen.getByRole('note')).toHaveTextContent('termina em 3 dias');
     vi.useRealTimers();
