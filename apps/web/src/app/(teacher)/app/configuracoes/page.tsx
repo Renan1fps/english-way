@@ -2,6 +2,7 @@ import * as React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ChevronRightIcon } from 'lucide-react';
+import { SignOutButton } from '@/components/account/sign-out-button';
 import { ProfileForm } from '@/components/settings/profile-form';
 import { Card } from '@/components/ui/card';
 import { unwrap } from '@/lib/api/errors';
@@ -21,7 +22,19 @@ export default async function SettingsPage() {
   return (
     <div className="grid max-w-[720px] grid-cols-1 gap-6">
       <h1 className="text-screen-title">Configurações</h1>
-      <Card className="py-0">
+      <Card className="gap-0 divide-y py-0">
+        <Link
+          href="/app/configuracoes/disponibilidade"
+          className="flex min-h-16 items-center justify-between gap-3 py-3"
+        >
+          <span className="grid">
+            <span className="font-medium">Disponibilidade</span>
+            <span className="text-label text-muted-foreground">
+              Os períodos em que você dá aula
+            </span>
+          </span>
+          <ChevronRightIcon aria-hidden="true" className="size-5 shrink-0" />
+        </Link>
         <Link
           href="/app/configuracoes/politica"
           className="flex min-h-16 items-center justify-between gap-3 py-3"
@@ -44,6 +57,7 @@ export default async function SettingsPage() {
           timeZones={timeZonesWith(timezone)}
         />
       </section>
+      <SignOutButton />
     </div>
   );
 }

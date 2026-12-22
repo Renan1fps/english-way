@@ -37,6 +37,20 @@ const MESSAGES: Record<string, string> = {
   CSV_MISSING_NAME_COLUMN: 'Falta a coluna "nome" na primeira linha da planilha.',
   CSV_TOO_MANY_ROWS: 'Importe no máximo 500 alunos por vez.',
   PAYLOAD_TOO_LARGE: 'O arquivo passa de 1 MB. Divida a planilha em partes.',
+  LESSON_NOT_SCHEDULED: 'Esta aula já foi concluída ou cancelada. Atualize a página.',
+  LESSON_NOT_LOGGABLE: 'Só dá para registrar a aula a partir de 2 horas antes do início.',
+  MONTHLY_CONTRACT_EXISTS: 'Este aluno já tem um contrato mensal ativo.',
+  CONTRACT_NOT_ACTIVE: 'Este contrato não está mais ativo.',
+  CONTRACT_NOT_PACK: 'Só contratos de pacote vendem créditos.',
+  PACK_ALREADY_CHARGED: 'Já existe uma cobrança de pacote para este contrato nesta data.',
+  PAUSE_OVERLAP: 'O contrato já está pausado em parte desse período.',
+  PAUSE_ALREADY_STARTED: 'Só dá para remover uma pausa que ainda não começou.',
+};
+
+// Codes whose wording differs when the teacher, not the student, reads them.
+const TEACHER_MESSAGES: Record<string, string> = {
+  SLOT_UNAVAILABLE: 'Esse horário já está ocupado. Escolha outro.',
+  LESSON_NOT_CANCELABLE: 'Só dá para cancelar uma aula agendada.',
 };
 
 export function messageForCode(code: string): string {
@@ -45,4 +59,10 @@ export function messageForCode(code: string): string {
 
 export function errorMessage(error: unknown): string {
   return error instanceof ApiError ? messageForCode(error.code) : GENERIC_MESSAGE;
+}
+
+export function teacherErrorMessage(error: unknown): string {
+  const override = error instanceof ApiError ? TEACHER_MESSAGES[error.code] : undefined;
+
+  return override ?? errorMessage(error);
 }

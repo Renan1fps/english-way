@@ -20,8 +20,13 @@ async function getStudent(id: string) {
   return unwrap(request);
 }
 
-export default async function StudentPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+type StudentPageProps = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ aba?: string }>;
+};
+
+export default async function StudentPage({ params, searchParams }: StudentPageProps) {
+  const [{ id }, { aba }] = await Promise.all([params, searchParams]);
   const me = await getMe();
   if (!me?.teacher) redirect(SIGN_IN_PATH);
   const student = await getStudent(id);
@@ -29,7 +34,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
     <div className="grid max-w-[720px] grid-cols-1 gap-4">
       <BackLink href="/app/alunos" label="Alunos" />
       <StudentHeader student={student} />
-      <StudentTabs student={student} timeZone={me.teacher.timezone} />
+      <StudentTabs student={student} timeZone={me.teacher.timezone} initialTab={aba} />
     </div>
   );
 }

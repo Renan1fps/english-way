@@ -1,12 +1,19 @@
 import * as React from 'react';
 import type { Metadata } from 'next';
 import { OnboardingChecklist } from '@/components/onboarding/checklist';
+import { Agenda } from '@/components/schedule/agenda';
 import { unwrap } from '@/lib/api/errors';
 import { createServerApiClient } from '@/lib/api/server';
+import { getTeacherTimeZone } from '@/lib/teacher';
+import { isDay } from '@/lib/time';
 
 export const metadata: Metadata = { title: 'Agenda' };
 
-export default async function SchedulePage() {
+type SchedulePageProps = { searchParams: Promise<{ semana?: string }> };
+
+export default async function SchedulePage({ searchParams }: SchedulePageProps) {
+  const timeZone = await getTeacherTimeZone();
+  const { semana } = await searchParams;
   const client = await createServerApiClient();
   const [students, policy] = await Promise.all([
     unwrap(client.GET('/teacher/students')),
@@ -15,14 +22,12 @@ export default async function SchedulePage() {
   const hasStudents = students.length > 0;
   const hasPolicy = policy.isConfigured;
   return (
-    <div className="grid max-w-[720px] grid-cols-1 gap-6">
-      <div className="grid gap-2">
-        <h1 className="text-screen-title">Agenda</h1>
-        <p className="text-body text-muted-foreground">Suas aulas do dia aparecem aqui.</p>
-      </div>
+    <Agenda timeZone={timeZone} initialWeek={isDay(semana) ? semana : undefined}>
       {!(hasStudents && hasPolicy) && (
-        <OnboardingChecklist hasStudents={hasStudents} hasPolicy={hasPolicy} />
+        <div className="max-w-[720px]">
+          <OnboardingChecklist hasStudents={hasStudents} hasPolicy={hasPolicy} />
+        </div>
       )}
-    </div>
+    </Agenda>
   );
 }

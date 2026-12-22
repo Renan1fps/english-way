@@ -1,20 +1,22 @@
 'use client';
 
 import * as React from 'react';
+import { ContractsPanel } from '@/components/contracts/contracts-panel';
 import { PolicyOverride } from '@/components/policy/policy-override';
 import { EmptyState } from '@/components/states/states';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { Student } from '@/lib/students';
+import { LessonsPanel } from './lessons-panel';
 import { LevelsPanel } from './levels-panel';
 import { StudentSummary } from './student-summary';
 
-type StudentTabsProps = { student: Student; timeZone: string };
+type StudentTabsProps = { student: Student; timeZone: string; initialTab?: string };
 
-export function StudentTabs({ student, timeZone }: StudentTabsProps) {
+export function StudentTabs({ student, timeZone, initialTab }: StudentTabsProps) {
   const tabs: [string, React.ReactNode][] = [
     ['Resumo', <StudentSummary key="resumo" student={student} timeZone={timeZone} />],
-    ['Aulas', <EmptyState key="aulas" message="As aulas deste aluno aparecem aqui." />],
-    ['Contratos', <EmptyState key="contratos" message="Os contratos deste aluno aparecem aqui." />],
+    ['Aulas', <LessonsPanel key="aulas" studentId={student.id} timeZone={timeZone} />],
+    ['Contratos', <ContractsPanel key="contratos" studentId={student.id} timeZone={timeZone} />],
     [
       'Financeiro',
       <EmptyState key="financeiro" message="As cobranças deste aluno aparecem aqui." />,
@@ -24,7 +26,7 @@ export function StudentTabs({ student, timeZone }: StudentTabsProps) {
     ['Níveis', <LevelsPanel key="niveis" studentId={student.id} timeZone={timeZone} />],
   ];
   return (
-    <Tabs defaultValue="Resumo">
+    <Tabs defaultValue={initialTab ?? 'Resumo'}>
       <TabsList aria-label="Seções do perfil">
         {tabs.map(([name]) => (
           <TabsTrigger key={name} value={name}>
