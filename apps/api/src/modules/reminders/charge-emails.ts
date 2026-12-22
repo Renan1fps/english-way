@@ -24,6 +24,7 @@ export class ChargeEmails {
 
   async send(charge: ChargeSummary, { template, kind }: ChargeNotice): Promise<void> {
     const { id, teacherId, studentId, description, amountCents, dueOn } = charge;
+    if (!(await this.teachers.hasFeature(teacherId, 'charges'))) return;
     const { name, email, userId } = await this.students.getContact(teacherId, studentId);
     if (!email) return;
     const { displayName } = await this.teachers.getById(teacherId);

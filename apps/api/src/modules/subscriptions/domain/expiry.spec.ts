@@ -20,7 +20,7 @@ test.each([
   ['uma conta cancelada', access({ status: 'canceled', trialEndsAt: daysAgo(30) }), null],
   [
     'quem tem uma assinatura ativa',
-    access({ subscription: { status: 'active', currentPeriodEnd: null } }),
+    access({ subscription: { status: 'active', currentPeriodEnd: null, canceledAt: null } }),
     null,
   ],
   [
@@ -28,7 +28,7 @@ test.each([
     access({
       status: 'past_due',
       trialEndsAt: daysAgo(60),
-      subscription: { status: 'past_due', currentPeriodEnd: daysAgo(3) },
+      subscription: { status: 'past_due', currentPeriodEnd: daysAgo(3), canceledAt: null },
     }),
     null,
   ],
@@ -37,7 +37,31 @@ test.each([
     access({
       status: 'past_due',
       trialEndsAt: daysAgo(60),
-      subscription: { status: 'past_due', currentPeriodEnd: daysAgo(8) },
+      subscription: { status: 'past_due', currentPeriodEnd: daysAgo(8), canceledAt: null },
+    }),
+    'canceled',
+  ],
+  [
+    'a assinatura cancelada com o período ainda pago',
+    access({
+      status: 'active',
+      subscription: { status: 'active', currentPeriodEnd: daysAgo(-3), canceledAt: daysAgo(1) },
+    }),
+    null,
+  ],
+  [
+    'a assinatura cancelada com o período encerrado, sem carência',
+    access({
+      status: 'active',
+      subscription: { status: 'active', currentPeriodEnd: daysAgo(1), canceledAt: daysAgo(10) },
+    }),
+    'canceled',
+  ],
+  [
+    'a assinatura cancelada sem fim de período',
+    access({
+      status: 'active',
+      subscription: { status: 'active', currentPeriodEnd: null, canceledAt: daysAgo(1) },
     }),
     'canceled',
   ],

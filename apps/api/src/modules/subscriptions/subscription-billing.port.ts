@@ -1,11 +1,11 @@
-import type { SubscriptionPlan } from '../../common/config';
+import type { Plan } from '../teachers';
 import type { SubscriptionChange } from './domain/subscription-event';
 
 export type CheckoutInput = {
   /** Our id, sent as external reference and echoed by every event. */
   teacherId: string;
   email: string;
-  plan: SubscriptionPlan;
+  plan: Plan;
 };
 
 export type SubscriptionEvent = SubscriptionChange & { externalEventId: string; teacherId: string };
@@ -19,6 +19,9 @@ export abstract class SubscriptionBilling {
   abstract createCheckout(input: CheckoutInput): Promise<{ checkoutUrl: string }>;
   /** Stops future charges. Succeeds when it is already canceled. */
   abstract cancelSubscription(gatewaySubscriptionId: string): Promise<void>;
-  /** Throws on a bad signature. Header names are lower case. */
-  abstract parseWebhook(headers: Record<string, string>, rawBody: Buffer): SubscriptionEvent;
+  /**
+   * Throws on a delivery that is not the provider's. Null for an authentic one that changes no
+   * subscription. Header names are lower case.
+   */
+  abstract parseWebhook(headers: Record<string, string>, rawBody: Buffer): SubscriptionEvent | null;
 }

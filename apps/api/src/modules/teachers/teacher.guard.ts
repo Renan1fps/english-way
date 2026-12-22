@@ -3,7 +3,11 @@ import { Reflector } from '@nestjs/core';
 import type { Request, Response } from 'express';
 import { ProblemException } from '../../common/errors';
 import type { TeacherRequest } from './current-teacher.decorator';
+import { hasFeature } from './domain/entitlements';
+import type { PlanFeature } from './domain/plans';
 import type { TeacherProfileDto } from './dto/teacher-profile.dto';
+import { planErrors } from './plan-errors';
+import { REQUIRED_FEATURE } from './requires-feature.decorator';
 import { SKIP_ACCESS_POLICY, TeacherAccess } from './teacher-access';
 import { TeachersService } from './teachers.service';
 
@@ -24,8 +28,15 @@ export class TeacherGuard implements CanActivate {
       throw new ProblemException(HttpStatus.FORBIDDEN, 'NOT_A_TEACHER', 'Teachers only');
     }
     await this.applyAccessPolicy(context, teacher);
+    this.assertFeature(context, teacher);
     request.teacher = { teacherId: teacher.id, userId, timezone: teacher.timezone };
     return true;
+  }
+
+  private assertFeature(context: ExecutionContext, teacher: TeacherProfileDto) {
+    const targets = [context.getHandler(), context.getClass()];
+    const feature = this.reflector.getAllAndOverride<PlanFeature>(REQUIRED_FEATURE, targets);
+    if (feature && !hasFeature(teacher, feature)) throw planErrors.featureRequired();
   }
 
   private async applyAccessPolicy(context: ExecutionContext, teacher: TeacherProfileDto) {

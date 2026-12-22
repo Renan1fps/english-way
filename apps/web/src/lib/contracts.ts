@@ -23,11 +23,6 @@ export const CONTRACT_STATUS_LABELS: Record<Contract['status'], string> = {
   canceled: 'Cancelado',
 };
 
-export const COLLECTION_LABELS: Record<CollectionMode, string> = {
-  platform: 'Cobrança pela plataforma',
-  offline: 'Cobrança por fora',
-};
-
 export const MAX_BILLING_DAY = 28;
 const MAX_LESSONS_PER_PACK = 500;
 const MAX_DURATION_MIN = 1440;
@@ -57,6 +52,10 @@ export const newContractDraft = (startsOn: string): ContractDraft => ({
 export const WIZARD_STEPS = ['type', 'price', 'slots', 'billing', 'period', 'review'] as const;
 export type WizardStep = (typeof WIZARD_STEPS)[number];
 export type DraftErrors = Partial<Record<string, string>>;
+
+/** Only a monthly contract has something to say about billing: its due day. */
+export const stepsFor = (type: ContractType): readonly WizardStep[] =>
+  WIZARD_STEPS.filter((step) => step !== 'billing' || type === 'monthly');
 
 const isWholeBetween = (text: string, min: number, max: number) =>
   /^\d+$/.test(text) && Number(text) >= min && Number(text) <= max;

@@ -17,12 +17,13 @@ import {
   ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
+  ApiPaymentRequiredResponse,
   ApiTags,
   ApiUnauthorizedResponse,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { SESSION_COOKIE } from '../../common/auth';
-import { CurrentTeacher, TeacherGuard } from '../teachers';
+import { CurrentTeacher, RequiresFeature, TeacherGuard } from '../teachers';
 import type { TeacherContext } from '../teachers';
 import { ChargeViewsService } from './charge-views.service';
 import { ChargeWritesService } from './charge-writes.service';
@@ -43,6 +44,7 @@ import {
 @ApiForbiddenResponse({ description: 'NOT_A_TEACHER' })
 @ApiNotFoundResponse({ description: 'NOT_FOUND' })
 @ApiBadRequestResponse({ description: 'VALIDATION_FAILED' })
+@ApiPaymentRequiredResponse({ description: 'PLAN_FEATURE_REQUIRED, SUBSCRIPTION_REQUIRED' })
 @UseGuards(TeacherGuard)
 @Controller('teacher')
 export class ChargesController {
@@ -61,6 +63,7 @@ export class ChargesController {
   }
 
   @Post('charges')
+  @RequiresFeature('charges')
   @ApiCreatedResponse({ type: ChargeDto })
   async create(
     @CurrentTeacher() { teacherId }: TeacherContext,
@@ -70,6 +73,7 @@ export class ChargesController {
   }
 
   @Post('charges/:id/mark-paid')
+  @RequiresFeature('charges')
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: ChargeDto })
   @ApiConflictResponse({ description: 'CHARGE_ALREADY_PAID, CHARGE_CANCELED' })

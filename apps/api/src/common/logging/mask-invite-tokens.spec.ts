@@ -7,6 +7,10 @@ test.each([
   ['/entrar?next=%2Fconvite%2Fs3cr3t', '/entrar?next=%2Fconvite%2F[REDACTED]'],
   ['/api/v1/auth/google?invite=s3cr3t&next=/a', '/api/v1/auth/google?invite=[REDACTED]&next=/a'],
   ['/api/v1/teacher/students/abc/invite', '/api/v1/teacher/students/abc/invite'],
+  [
+    '/api/v1/webhooks/subscriptions/abacatepay?webhookSecret=s3cr3t',
+    '/api/v1/webhooks/subscriptions/abacatepay?webhookSecret=[REDACTED]',
+  ],
 ])('Deve mascarar %s', (text, masked) => {
   expect(maskInviteTokens(text)).toBe(masked);
 });

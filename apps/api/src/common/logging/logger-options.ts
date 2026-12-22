@@ -14,6 +14,8 @@ export const REDACT_PATHS = [
   'req.headers.authorization',
   // Webhook signatures.
   'req.headers["x-fake-signature"]',
+  'req.headers["x-webhook-signature"]',
+  'req.headers["x-webhook-secret"]',
   'res.headers["set-cookie"]',
   // Query errors carry the bound values.
   'err.parameters',

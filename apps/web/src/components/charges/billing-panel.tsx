@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { CircleCheckIcon, ClockIcon, TriangleAlertIcon } from 'lucide-react';
 import { EmptyState, ListSkeleton, LoadError } from '@/components/states/states';
+import { PlanNotice } from '@/components/subscription/plan-notice';
+import { useIsOutsidePlan } from '@/components/subscription/queries';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { api } from '@/lib/api/client';
@@ -25,6 +27,7 @@ const STANDING = {
 type BillingPanelProps = { studentId: string; timeZone: string };
 
 export function BillingPanel({ studentId, timeZone }: BillingPanelProps) {
+  const isOutsidePlan = useIsOutsidePlan('charges');
   const billing = useQuery({
     queryKey: ['billing', studentId],
     queryFn: () =>
@@ -39,8 +42,9 @@ export function BillingPanel({ studentId, timeZone }: BillingPanelProps) {
       <Standing billing={billing.data} timeZone={timeZone} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-title">Últimas cobranças</h2>
-        <NewChargeSheet timeZone={timeZone} studentId={studentId} />
+        {!isOutsidePlan && <NewChargeSheet timeZone={timeZone} studentId={studentId} />}
       </div>
+      {isOutsidePlan && <PlanNotice message="Seu plano não inclui cobranças." />}
       <RecentCharges charges={billing.data.charges} timeZone={timeZone} />
       <Link
         href={`/app/cobrancas?aluno=${studentId}`}

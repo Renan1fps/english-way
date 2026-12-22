@@ -16,12 +16,13 @@ import {
   ApiForbiddenResponse,
   ApiOkResponse,
   ApiPayloadTooLargeResponse,
+  ApiPaymentRequiredResponse,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { SESSION_COOKIE } from '../../common/auth';
 import { ProblemException } from '../../common/errors';
-import { CurrentTeacher, TeacherGuard } from '../teachers';
+import { CurrentTeacher, RequiresFeature, TeacherGuard } from '../teachers';
 import type { TeacherContext } from '../teachers';
 import { ImportResultDto } from './dto/import.dto';
 import { ImportService } from './import.service';
@@ -53,6 +54,8 @@ export class ImportController {
   constructor(private readonly imports: ImportService) {}
 
   @Post()
+  @RequiresFeature('csv_import')
+  @ApiPaymentRequiredResponse({ description: 'PLAN_FEATURE_REQUIRED, SUBSCRIPTION_REQUIRED' })
   @HttpCode(HttpStatus.OK)
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_FILE_BYTES, files: 1 } }))
   @ApiConsumes('multipart/form-data')

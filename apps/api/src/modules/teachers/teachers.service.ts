@@ -4,6 +4,8 @@ import { EntityManager, LessThan, Repository } from 'typeorm';
 import { Clock } from '../../common/clock';
 import { AppConfig } from '../../common/config';
 import { ProblemException } from '../../common/errors';
+import { hasFeature } from './domain/entitlements';
+import type { PlanFeature } from './domain/plans';
 import type { TeacherProfileDto } from './dto/teacher-profile.dto';
 import type { UpdateTeacherProfileDto } from './dto/update-teacher-profile.dto';
 import { Teacher } from './entities/teacher.entity';
@@ -13,11 +15,15 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 export type NewTeacher = { userId: string; displayName: string };
 
-export type TeacherSubscriptionState = Pick<Teacher, 'subscriptionStatus' | 'trialEndsAt'>;
+export type TeacherSubscriptionState = Pick<
+  Teacher,
+  'subscriptionStatus' | 'subscriptionPlan' | 'trialEndsAt'
+>;
 
 function toProfile(teacher: Teacher): TeacherProfileDto {
-  const { id, displayName, phone, timezone, subscriptionStatus, trialEndsAt } = teacher;
-  return { id, displayName, phone, timezone, subscriptionStatus, trialEndsAt };
+  const { id, displayName, phone, timezone, trialEndsAt } = teacher;
+  const { subscriptionStatus, subscriptionPlan } = teacher;
+  return { id, displayName, phone, timezone, subscriptionStatus, subscriptionPlan, trialEndsAt };
 }
 
 @Injectable()
@@ -95,6 +101,19 @@ export class TeachersService {
     tx: EntityManager,
   ): Promise<void> {
     await tx.getRepository(Teacher).update({ id: teacherId }, { subscriptionStatus });
+  }
+
+  async setSubscription(
+    teacherId: string,
+    subscription: Pick<Teacher, 'subscriptionStatus' | 'subscriptionPlan'>,
+    tx: EntityManager,
+  ): Promise<void> {
+    await tx.getRepository(Teacher).update({ id: teacherId }, subscription);
+  }
+
+  /** Whether the teacher's plan includes the feature: background work asks before it runs. */
+  async hasFeature(teacherId: string, feature: PlanFeature, tx?: EntityManager): Promise<boolean> {
+    return hasFeature(await this.getById(teacherId, tx), feature);
   }
 
   /** Every table of the teacher's data references this row and is deleted with it. */

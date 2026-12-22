@@ -6,6 +6,8 @@ import type { FixedClock } from '../../src/common/clock';
 import { JobsService, RecordingJobsService } from '../../src/common/jobs';
 import { PaymentEvent } from '../../src/modules/billing/entities/payment-event.entity';
 import { FakePaymentGateway } from '../../src/modules/billing/gateways/fake.gateway';
+import { FULL_SYNC_JOB } from '../../src/modules/calendar/calendar-job-names';
+import { CalendarConnection } from '../../src/modules/calendar/entities/calendar-connection.entity';
 import { Subscription } from '../../src/modules/subscriptions/entities/subscription.entity';
 import { SubscriptionsService } from '../../src/modules/subscriptions';
 import { FakeSubscriptionBilling } from '../../src/modules/subscriptions/fake-subscription.billing';
@@ -61,6 +63,10 @@ const subscriptionOf = (teacherId: string) =>
   dataSource.getRepository(Subscription).findOneBy({ teacherId });
 const events = () => dataSource.getRepository(PaymentEvent).find({ order: { createdAt: 'ASC' } });
 
+const cancellations = () =>
+  jobs.jobs.filter((job) => job.name === 'subscriptions.cancel-at-provider');
+const cancelledIds = () => cancellations().map((job) => job.data);
+
 function expireTrials(at: string) {
   clock.set(at);
   return runJob(app, 'subscriptions.expire-trials', { scheduledFor: at });
@@ -71,8 +77,9 @@ function activation(teacherId: string, overrides: Partial<SubscriptionEvent> = {
     externalEventId: 'evt_1',
     teacherId,
     type: 'activated',
-    planId: 'mensal',
+    planId: 'profissional',
     gatewaySubscriptionId: 'sub_1',
+    subscriptionStartedAt: new Date('2027-01-15T11:00:00Z'),
     currentPeriodEnd: PERIOD_END,
     occurredAt: new Date('2027-01-15T11:00:00Z'),
     ...overrides,
@@ -108,8 +115,15 @@ describe('GET /teacher/subscription', () => {
       trialEndsAt: '2027-01-29T12:00:00.000Z',
       daysLeftInTrial: 14,
       currentPeriodEnd: null,
+      cancelAtPeriodEnd: false,
+      studentLimit: null,
+      features: ['charges', 'calendar', 'materials', 'csv_import'],
       checkoutAvailable: false,
-      plans: [{ id: 'mensal', priceCents: 4990, interval: 'month' }],
+      plans: [
+        expect.objectContaining({ id: 'inicio', priceCents: 2990, studentLimit: 5 }),
+        expect.objectContaining({ id: 'profissional', priceCents: 4990, studentLimit: 30 }),
+        expect.objectContaining({ id: 'sem_limite', priceCents: 8990, studentLimit: null }),
+      ],
     });
   });
 
@@ -136,29 +150,136 @@ describe('POST /teacher/subscription/checkout', () => {
 
   test('Deve devolver o link de pagamento sem mudar a assinatura', async () => {
     const { id, agent } = await signInTeacher();
-    const { body } = await checkout(agent, { planId: 'mensal' }).expect(201);
+    const { body } = await checkout(agent, { planId: 'profissional' }).expect(201);
     expect(body).toEqual({
-      checkoutUrl: `http://localhost:3001/dev/fake-subscribe/${id}?plan=mensal`,
+      checkoutUrl: `http://localhost:3001/dev/fake-subscribe/${id}?plan=profissional`,
     });
     expect(await statusOf(id)).toBe('trialing');
     expect(await subscriptionOf(id)).toBeNull();
   });
 
+  test('Deve permitir mudar de plano quem já assina, sem cancelar antes de pagar', async () => {
+    const { id, agent } = await signInTeacher();
+    await receive(activation(id));
+    await checkout(agent, { planId: 'sem_limite' }).expect(201);
+    expect(cancellations()).toEqual([]);
+    expect(await subscriptionOf(id)).toMatchObject({ plan: 'profissional', status: 'active' });
+  });
+
   test('Não deve abrir uma segunda assinatura para quem já assina', async () => {
     const { id, agent } = await signInTeacher();
     await receive(activation(id));
-    const { body } = await checkout(agent, { planId: 'mensal' }).expect(409);
+    const { body } = await checkout(agent, { planId: 'profissional' }).expect(409);
     expect(body.code).toBe('SUBSCRIPTION_ACTIVE');
   });
 
   test.each([
     [{ planId: 'ouro' }, 422, 'PLAN_NOT_FOUND'],
     [{}, 400, 'VALIDATION_FAILED'],
-    [{ planId: 'mensal', teacherId: 'x' }, 400, 'VALIDATION_FAILED'],
+    [{ planId: 'profissional', teacherId: 'x' }, 400, 'VALIDATION_FAILED'],
   ])('Não deve aceitar %j', async (body, status, code) => {
     const { agent } = await signInTeacher();
     const response = await checkout(agent, body).expect(status);
     expect(response.body.code).toBe(code);
+  });
+});
+
+describe('Mudança de plano', () => {
+  const upgrade = (teacherId: string) =>
+    activation(teacherId, {
+      externalEventId: 'evt_2',
+      planId: 'sem_limite',
+      gatewaySubscriptionId: 'sub_2',
+      subscriptionStartedAt: new Date('2027-01-15T11:30:00Z'),
+      occurredAt: new Date('2027-01-15T11:30:00Z'),
+    });
+
+  test('Deve aplicar o novo plano e cancelar a assinatura anterior', async () => {
+    const { id } = await signInTeacher();
+    await receive(activation(id));
+    await receive(upgrade(id));
+    expect(await teacherById(id)).toMatchObject({ subscriptionPlan: 'sem_limite' });
+    expect(cancelledIds()).toEqual([{ gatewaySubscriptionId: 'sub_1' }]);
+  });
+
+  test('Deve cancelar a assinatura antiga cujo evento chega depois da nova', async () => {
+    const { id } = await signInTeacher();
+    await receive(upgrade(id));
+    await receive(activation(id, { occurredAt: new Date('2027-01-15T11:45:00Z') }));
+    expect(await subscriptionOf(id)).toMatchObject({
+      plan: 'sem_limite',
+      gatewaySubscriptionId: 'sub_2',
+    });
+    expect(cancelledIds()).toEqual([{ gatewaySubscriptionId: 'sub_1' }]);
+  });
+
+  test('Deve cancelar a assinatura paga depois de a conta ser excluída', async () => {
+    await receive(activation('0b8f8a52-1f0e-4c6e-9d6a-2f6f9a1d7c11'));
+    expect(cancelledIds()).toEqual([{ gatewaySubscriptionId: 'sub_1' }]);
+  });
+
+  test('Deve sincronizar o calendário quando o plano passa a incluí-lo', async () => {
+    const { id } = await signInTeacher();
+    await dataSource.getRepository(CalendarConnection).save({
+      teacherId: id,
+      refreshTokenEncrypted: 'irrelevante',
+      status: 'active',
+    });
+    await receive(activation(id, { planId: 'inicio' }));
+    const fullSyncs = () => jobs.jobs.filter((job) => job.name === FULL_SYNC_JOB);
+    expect(fullSyncs()).toEqual([]);
+    await receive(upgrade(id));
+    expect(fullSyncs().map((job) => job.data)).toEqual([{ teacherId: id }]);
+  });
+});
+
+describe('POST /teacher/subscription/cancel', () => {
+  const cancel = (agent: TestAgent) => agent.post(`${SUBSCRIPTION}/cancel`);
+
+  test('Deve cancelar no provedor e manter o acesso até o fim do período pago', async () => {
+    const { id, agent } = await signInTeacher();
+    await receive(activation(id));
+    const { body } = await cancel(agent).expect(200);
+    await cancel(agent).expect(200);
+    expect(body).toMatchObject({ status: 'active', cancelAtPeriodEnd: true });
+    expect(cancelledIds()).toEqual([{ gatewaySubscriptionId: 'sub_1' }]);
+
+    // The provider confirms it as canceled right away, which must not cut what was paid.
+    clock.set('2027-01-15T12:05:00Z');
+    const confirmed = new Date('2027-01-15T12:01:00Z');
+    await receive(
+      activation(id, { externalEventId: 'evt_2', type: 'canceled', occurredAt: confirmed }),
+    );
+    await expireTrials('2027-02-15T03:45:00Z');
+    expect(await statusOf(id)).toBe('active');
+    await expireTrials('2027-02-16T03:45:00Z');
+    expect(await statusOf(id)).toBe('canceled');
+  });
+
+  test('Deve manter o acesso quando o professor cancela no portal do provedor', async () => {
+    const { id, agent } = await signInTeacher();
+    await receive(activation(id));
+    await receive(
+      activation(id, {
+        externalEventId: 'evt_2',
+        type: 'cancel_scheduled',
+        currentPeriodEnd: null,
+        occurredAt: new Date('2027-01-15T11:30:00Z'),
+      }),
+    );
+    const { body } = await agent.get(SUBSCRIPTION).expect(200);
+    expect(body).toMatchObject({ status: 'active', cancelAtPeriodEnd: true });
+    await agent.post(`${SUBSCRIPTION}/checkout`).send({ planId: 'profissional' }).expect(201);
+  });
+
+  test('Não deve cancelar a assinatura de outro professor', async () => {
+    const subscriber = await signInTeacher();
+    await receive(activation(subscriber.id));
+    const other = await signInTeacher();
+    const { body } = await cancel(other.agent).expect(409);
+    expect(body.code).toBe('NO_ACTIVE_SUBSCRIPTION');
+    expect(cancelledIds()).toEqual([]);
+    expect(await subscriptionOf(subscriber.id)).toMatchObject({ canceledAt: null });
   });
 });
 
@@ -209,9 +330,6 @@ describe('subscriptions.expire-trials', () => {
 });
 
 describe('Cancelamento no provedor', () => {
-  const cancellations = () =>
-    jobs.jobs.filter((job) => job.name === 'subscriptions.cancel-at-provider');
-
   const failed = (teacherId: string) =>
     activation(teacherId, {
       externalEventId: 'evt_2',
@@ -227,6 +345,7 @@ describe('Cancelamento no provedor', () => {
     const replacement = {
       externalEventId: 'evt_3',
       gatewaySubscriptionId: 'sub_2',
+      subscriptionStartedAt: new Date('2027-02-16T12:00:00Z'),
       occurredAt: new Date('2027-02-16T12:00:00Z'),
     };
     await receive(activation(id, replacement));
@@ -287,7 +406,7 @@ describe('Acesso do professor conforme a assinatura', () => {
   test('Deve permitir assinar com a conta cancelada', async () => {
     const { agent } = await signInTeacher({ subscriptionStatus: 'canceled' });
     await agent.get(SUBSCRIPTION).expect(200);
-    await agent.post(`${SUBSCRIPTION}/checkout`).send({ planId: 'mensal' }).expect(201);
+    await agent.post(`${SUBSCRIPTION}/checkout`).send({ planId: 'profissional' }).expect(201);
   });
 
   test('Deve manter a área do aluno de um professor cancelado', async () => {
@@ -314,7 +433,7 @@ describe('POST /webhooks/subscriptions/:gateway', () => {
     await processEvents();
     expect(await subscriptionOf(id)).toEqual(applied);
     expect(applied).toMatchObject({
-      plan: 'mensal',
+      plan: 'profissional',
       status: 'active',
       gateway: 'fake',
       gatewaySubscriptionId: 'sub_1',
@@ -329,7 +448,7 @@ describe('POST /webhooks/subscriptions/:gateway', () => {
       }),
     ]);
     const { body } = await agent.get(SUBSCRIPTION).expect(200);
-    expect(body).toMatchObject({ status: 'active', plan: 'mensal', daysLeftInTrial: 0 });
+    expect(body).toMatchObject({ status: 'active', plan: 'profissional', daysLeftInTrial: 0 });
     await agent.post(STUDENTS).send({ name: 'Carla' }).expect(201);
   });
 

@@ -11,6 +11,7 @@ import {
   contractChanges,
   contractDraftOf,
   stepErrors,
+  stepsFor,
   type Contract,
   type ContractDraft,
   type DraftErrors,
@@ -19,7 +20,9 @@ import { teacherErrorMessage } from '@/lib/errors';
 import { refreshContracts, updateContract } from './queries';
 import { STEPS } from './wizard-steps';
 
-const EDITED_STEPS = ['price', 'slots', 'billing', 'period'] as const;
+// The type and the review are not edited.
+const editedSteps = (contract: Contract) =>
+  stepsFor(contract.type).filter((step) => step !== 'type' && step !== 'review');
 
 export function EditContractSheet({ contract }: { contract: Contract }) {
   const [isOpen, setIsOpen] = React.useState(false);
@@ -59,16 +62,17 @@ function EditContractForm(props: EditFormProps) {
   const [draft, setDraft] = React.useState(() => contractDraftOf(props.contract));
   const [errors, setErrors] = React.useState<DraftErrors>({});
   const save = useSaveContract(props);
+  const steps = editedSteps(props.contract);
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
-    const found = Object.assign({}, ...EDITED_STEPS.map((step) => stepErrors(step, draft)));
+    const found = Object.assign({}, ...steps.map((step) => stepErrors(step, draft)));
     setErrors(found);
     if (Object.keys(found).length === 0) save.mutate(draft);
   };
   return (
     <form noValidate onSubmit={submit} className="flex flex-1 flex-col">
       <div className="grid gap-6 px-4">
-        {EDITED_STEPS.map((step) => {
+        {steps.map((step) => {
           const { title, Step } = STEPS[step];
           return (
             <section key={step} aria-label={title} className="grid gap-4">

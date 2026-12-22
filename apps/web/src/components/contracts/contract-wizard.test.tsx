@@ -29,7 +29,7 @@ describe('Novo contrato', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Remover horário 1' }));
     await next();
     expect(screen.queryByLabelText('Dia de vencimento')).not.toBeInTheDocument();
-    await next();
+    expect(screen.getByText('Passo 4 de 5')).toBeInTheDocument();
     await next();
     expect(screen.getByText(/por pacote de 8 aulas/)).toBeInTheDocument();
     expect(mocks.POST).not.toHaveBeenCalled();

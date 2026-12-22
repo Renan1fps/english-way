@@ -59,6 +59,7 @@ function toEvent(body: Record<string, unknown>): SubscriptionEvent {
   const event = {
     ...(body as SubscriptionEvent),
     currentPeriodEnd: body.currentPeriodEnd ? new Date(String(body.currentPeriodEnd)) : null,
+    subscriptionStartedAt: new Date(String(body.subscriptionStartedAt ?? body.occurredAt)),
     occurredAt: new Date(String(body.occurredAt)),
   };
   const ids = [event.externalEventId, event.gatewaySubscriptionId, event.planId];
@@ -67,6 +68,7 @@ function toEvent(body: Record<string, unknown>): SubscriptionEvent {
     isUUID(event.teacherId) &&
     SUBSCRIPTION_EVENT_TYPES.includes(event.type) &&
     !Number.isNaN(event.occurredAt.getTime()) &&
+    !Number.isNaN(event.subscriptionStartedAt.getTime()) &&
     !Number.isNaN(event.currentPeriodEnd?.getTime() ?? 0);
   if (!isValid) throw new Error('Invalid webhook body');
   return event;

@@ -23,6 +23,7 @@ terceiros foram consultados em **22/12/2026** e mudam: confira antes de contrata
 16. [Erros comuns](#16-erros-comuns)
 17. [Opcional: Railway como código](#17-opcional-railway-como-código)
 18. [O que não foi verificado](#18-o-que-não-foi-verificado)
+19. [Assinatura do professor (AbacatePay)](#19-assinatura-do-professor-abacatepay)
 
 ## 1. Visão geral
 
@@ -60,14 +61,12 @@ domínio, arquivos, e-mail e Google (7 a 10). O sistema sobe sem os quatro últi
 
 ## 2. Antes de começar: o que ainda não funciona
 
-- **Não há gateway de pagamento real.** Só existem gateways falsos, que não movem dinheiro.
-  - Cobrança de alunos pela plataforma: deixe `PLATFORM_PAYMENTS_ENABLED=false`. As cobranças são
-    registradas como "por fora" (Pix/dinheiro direto ao professor).
-  - **Assinatura do professor: ninguém consegue assinar.** O botão de assinar leva a uma página que
-    não existe. Cada professor novo tem `TRIAL_DAYS` (14) dias de teste mais
-    `SUBSCRIPTION_GRACE_DAYS` (7) de tolerância; depois a conta vira somente leitura.
-  - Para um beta, aumente `TRIAL_DAYS` (ex.: `365`) **antes** dos cadastros: vale só para contas
-    novas. Para uma conta existente, veja [Erros comuns](#16-erros-comuns).
+- **Alunos não pagam pela plataforma.** O professor recebe por fora (Pix, dinheiro) e marca como
+  pago. Deixe `PLATFORM_PAYMENTS_ENABLED=false`.
+- **A assinatura do professor usa a AbacatePay, mas ainda não foi testada com uma conta real.** O
+  padrão é `SUBSCRIPTION_BILLING_PROVIDER=fake`: ninguém consegue assinar e, depois de
+  `TRIAL_DAYS` (14) dias mais `SUBSCRIPTION_GRACE_DAYS` (7), a conta vira somente leitura. Para
+  cobrar, siga o [passo 19](#19-assinatura-do-professor-abacatepay).
 - **Os textos de `/privacidade` e `/termos` são provisórios.** Precisam de revisão jurídica antes do
   lançamento. O Railway não tem região no Brasil: os dados ficarão nos EUA, o que a política de
   privacidade precisa informar (LGPD).
@@ -364,42 +363,48 @@ arquivos (MinIO) e caixa de e-mail local (Mailpit), veja o [README](README.md#lo
 
 O `worker` recebe os mesmos valores por referência. "Sim" = o processo não sobe sem ela.
 
-| Variável                       | Obrigatória     | Exemplo / observação                                                               |
-| ------------------------------ | --------------- | ---------------------------------------------------------------------------------- |
-| `RAILWAY_DOCKERFILE_PATH`      | Sim (Railway)   | `apps/api/Dockerfile`                                                              |
-| `DATABASE_URL`                 | Sim             | `${{Postgres.DATABASE_URL}}` (rede privada)                                        |
-| `DATABASE_DIRECT_URL`          | Sim             | Igual à anterior. Se usar um pooler, esta tem que ser a conexão direta             |
-| `APP_URL`                      | Sim             | `https://app.seudominio.com.br`; usada nos links de e-mail e redirecionamentos     |
-| `API_URL`                      | Sim             | `https://${{RAILWAY_PUBLIC_DOMAIN}}`                                               |
-| `SESSION_SECRET`               | Sim             | 32+ caracteres: `openssl rand -base64 32`                                          |
-| `ENCRYPTION_KEY`               | Sim             | Exatamente 32 bytes em base64: `openssl rand -base64 32`                           |
-| `NODE_ENV`                     | Sim em produção | `production` (cookie seguro, sem Swagger e sem rotas de teste)                     |
-| `PORT`                         | Não (`api`)     | `3000`, a mesma porta do domínio                                                   |
-| `MAIL_DRIVER`                  | Não (`console`) | `console` ou `resend`. `mailpit` é recusado em produção; `memory` é só para testes |
-| `RESEND_API_KEY`               | Com `resend`    | `re_...`                                                                           |
-| `MAIL_FROM`                    | Com `resend`    | `TeacherHub <nao-responda@mail.seudominio.com.br>`                                 |
-| `GOOGLE_CLIENT_ID`             | Não             | As três juntas ligam o Google                                                      |
-| `GOOGLE_CLIENT_SECRET`         | Não             |                                                                                    |
-| `GOOGLE_REDIRECT_URI`          | Não             | `<APP_URL>/api/v1/auth/google/callback`                                            |
-| `S3_ENDPOINT`                  | Não             | `https://SEU_ACCOUNT_ID.r2.cloudflarestorage.com` (vazio só na AWS S3)             |
-| `S3_REGION`                    | Para arquivos   | `auto` no R2                                                                       |
-| `S3_BUCKET`                    | Para arquivos   | `teacherhub-prod`                                                                  |
-| `S3_ACCESS_KEY_ID`             | Para arquivos   |                                                                                    |
-| `S3_SECRET_ACCESS_KEY`         | Para arquivos   |                                                                                    |
-| `S3_FORCE_PATH_STYLE`          | Não (`false`)   | `false` no R2; `true` no MinIO                                                     |
-| `PLATFORM_PAYMENTS_ENABLED`    | Não (`false`)   | **`false` em produção**                                                            |
-| `PAYMENT_GATEWAY`              | Não (`fake`)    | Só existe `fake`                                                                   |
-| `FAKE_GATEWAY_SECRET`          | Não             | Deixe sem definir em produção: cada processo sorteia um, e ninguém forja webhooks  |
-| `FAKE_PLATFORM_GATEWAY_SECRET` | Não             | Idem                                                                               |
-| `TRIAL_DAYS`                   | Não (`14`)      | Inteiro maior que zero                                                             |
-| `SUBSCRIPTION_GRACE_DAYS`      | Não (`7`)       |                                                                                    |
-| `SUBSCRIPTION_PLANS`           | Não             | `[{"id":"mensal","priceCents":4990,"interval":"month"}]` (padrão)                  |
-| `CHARGE_GRACE_DAYS`            | Não (`0`)       | Dias após o vencimento antes de marcar atraso                                      |
-| `E2E_TEST_ENDPOINTS`           | Não (`false`)   | Só para testes; ignorada em produção                                               |
-| `MAILPIT_URL`                  | Não             | Só local                                                                           |
-| `SENTRY_DSN`                   | Não             | Liga o Sentry                                                                      |
-| `GIT_SHA`                      | Não             | `${{RAILWAY_GIT_COMMIT_SHA}}`                                                      |
-| `LOG_LEVEL`                    | Não (`info`)    | `debug` no `dev`                                                                   |
+| Variável                          | Obrigatória      | Exemplo / observação                                                               |
+| --------------------------------- | ---------------- | ---------------------------------------------------------------------------------- |
+| `RAILWAY_DOCKERFILE_PATH`         | Sim (Railway)    | `apps/api/Dockerfile`                                                              |
+| `DATABASE_URL`                    | Sim              | `${{Postgres.DATABASE_URL}}` (rede privada)                                        |
+| `DATABASE_DIRECT_URL`             | Sim              | Igual à anterior. Se usar um pooler, esta tem que ser a conexão direta             |
+| `APP_URL`                         | Sim              | `https://app.seudominio.com.br`; usada nos links de e-mail e redirecionamentos     |
+| `API_URL`                         | Sim              | `https://${{RAILWAY_PUBLIC_DOMAIN}}`                                               |
+| `SESSION_SECRET`                  | Sim              | 32+ caracteres: `openssl rand -base64 32`                                          |
+| `ENCRYPTION_KEY`                  | Sim              | Exatamente 32 bytes em base64: `openssl rand -base64 32`                           |
+| `NODE_ENV`                        | Sim em produção  | `production` (cookie seguro, sem Swagger e sem rotas de teste)                     |
+| `PORT`                            | Não (`api`)      | `3000`, a mesma porta do domínio                                                   |
+| `MAIL_DRIVER`                     | Não (`console`)  | `console` ou `resend`. `mailpit` é recusado em produção; `memory` é só para testes |
+| `RESEND_API_KEY`                  | Com `resend`     | `re_...`                                                                           |
+| `MAIL_FROM`                       | Com `resend`     | `TeacherHub <nao-responda@mail.seudominio.com.br>`                                 |
+| `GOOGLE_CLIENT_ID`                | Não              | As três juntas ligam o Google                                                      |
+| `GOOGLE_CLIENT_SECRET`            | Não              |                                                                                    |
+| `GOOGLE_REDIRECT_URI`             | Não              | `<APP_URL>/api/v1/auth/google/callback`                                            |
+| `S3_ENDPOINT`                     | Não              | `https://SEU_ACCOUNT_ID.r2.cloudflarestorage.com` (vazio só na AWS S3)             |
+| `S3_REGION`                       | Para arquivos    | `auto` no R2                                                                       |
+| `S3_BUCKET`                       | Para arquivos    | `teacherhub-prod`                                                                  |
+| `S3_ACCESS_KEY_ID`                | Para arquivos    |                                                                                    |
+| `S3_SECRET_ACCESS_KEY`            | Para arquivos    |                                                                                    |
+| `S3_FORCE_PATH_STYLE`             | Não (`false`)    | `false` no R2; `true` no MinIO                                                     |
+| `PLATFORM_PAYMENTS_ENABLED`       | Não (`false`)    | **`false` em produção**                                                            |
+| `PAYMENT_GATEWAY`                 | Não (`fake`)     | Só existe `fake`                                                                   |
+| `FAKE_GATEWAY_SECRET`             | Não              | Deixe sem definir em produção: cada processo sorteia um, e ninguém forja webhooks  |
+| `FAKE_PLATFORM_GATEWAY_SECRET`    | Não              | Idem                                                                               |
+| `TRIAL_DAYS`                      | Não (`14`)       | Inteiro maior que zero                                                             |
+| `SUBSCRIPTION_GRACE_DAYS`         | Não (`7`)        |                                                                                    |
+| `SUBSCRIPTION_BILLING_PROVIDER`   | Não (`fake`)     | `fake` ou `abacatepay`                                                             |
+| `ABACATEPAY_API_KEY`              | Com `abacatepay` | `abc_dev_...` (teste) ou `abc_prod_...`; é segredo                                 |
+| `ABACATEPAY_WEBHOOK_SECRET`       | Com `abacatepay` | 32+ caracteres: `openssl rand -hex 32`; é segredo                                  |
+| `ABACATEPAY_PRODUCT_INICIO`       | Com `abacatepay` | `prod_...` do plano Início                                                         |
+| `ABACATEPAY_PRODUCT_PROFISSIONAL` | Com `abacatepay` | `prod_...` do plano Profissional                                                   |
+| `ABACATEPAY_PRODUCT_SEM_LIMITE`   | Com `abacatepay` | `prod_...` do plano Sem limite                                                     |
+| `ABACATEPAY_METHODS`              | Não (`CARD`)     | `CARD`, `PIX` ou `CARD,PIX`                                                        |
+| `CHARGE_GRACE_DAYS`               | Não (`0`)        | Dias após o vencimento antes de marcar atraso                                      |
+| `E2E_TEST_ENDPOINTS`              | Não (`false`)    | Só para testes; ignorada em produção                                               |
+| `MAILPIT_URL`                     | Não              | Só local                                                                           |
+| `SENTRY_DSN`                      | Não              | Liga o Sentry                                                                      |
+| `GIT_SHA`                         | Não              | `${{RAILWAY_GIT_COMMIT_SHA}}`                                                      |
+| `LOG_LEVEL`                       | Não (`info`)     | `debug` no `dev`                                                                   |
 
 ### Site (Vercel, lidas no build)
 
@@ -422,7 +427,7 @@ O `worker` recebe os mesmos valores por referência. "Sim" = o processo não sob
 - [ ] Cadastro de professor, sair e entrar de novo.
 - [ ] Com Resend: o e-mail de confirmação chega e o link abre no seu domínio.
 - [ ] Criar aluno, convidar e aceitar o convite em uma janela anônima.
-- [ ] Criar uma aula e uma cobrança (deve ser "por fora").
+- [ ] Criar uma aula e uma cobrança, e marcá-la como paga.
 - [ ] Com R2: enviar e baixar um material (console do navegador sem erro de CSP ou CORS).
 - [ ] Com Google: entrar com Google e conectar a Agenda.
 - [ ] Monitor externo (ex.: UptimeRobot) em `/api/v1/health`, alertando se o corpo tiver
@@ -522,3 +527,50 @@ Verificado localmente: a imagem Docker; migrations, API e worker com as variáve
 **Não verificado, por exigir contas reais:** qualquer deploy no Railway ou na Vercel, os nomes dos
 botões nos painéis, o `railway config plan/apply`, o cabeçalho de IP atrás do Railway, envio real
 pelo Resend, R2, o fluxo do Google, Sentry, domínios e backups.
+
+## 19. Assinatura do professor (AbacatePay)
+
+Os planos e os limites estão no código (`apps/api/src/modules/teachers/domain/plans.ts`). A
+AbacatePay só cobra; os preços dos produtos lá precisam ser **iguais** aos do código.
+
+Faça primeiro tudo em **Modo Teste**, no ambiente `dev`; depois repita em produção, com outra chave,
+outros produtos e outro webhook.
+
+1. **Conta.** Crie a conta em <https://www.abacatepay.com> e, para produção, conclua a verificação
+   com o **CNPJ**. Confirme que **Assinaturas** está liberado para a conta.
+2. **Chave.** Crie uma chave de API (`abc_dev_...` no Modo Teste) com permissão para criar e
+   cancelar assinaturas.
+3. **Produtos.** Crie três, com ciclo **mensal** e **sem período de teste** (o teste de 14 dias é
+   nosso):
+
+   | Plano        | Preço    | Variável                          |
+   | ------------ | -------- | --------------------------------- |
+   | Início       | R$ 29,90 | `ABACATEPAY_PRODUCT_INICIO`       |
+   | Profissional | R$ 49,90 | `ABACATEPAY_PRODUCT_PROFISSIONAL` |
+   | Sem limite   | R$ 89,90 | `ABACATEPAY_PRODUCT_SEM_LIMITE`   |
+
+4. **Webhook.** Gere o secret (`openssl rand -hex 32`) e crie um webhook **v2**:
+   - URL: `https://SEU-DOMINIO-DA-API/api/v1/webhooks/subscriptions/abacatepay` (HTTPS, inclusive no
+     Modo Teste; não acrescente o secret à URL, a AbacatePay faz isso);
+   - eventos: `subscription.completed`, `subscription.renewed`, `subscription.trial_started`,
+     `subscription.payment_failed` e `subscription.cancelled`.
+
+   Um webhook não pode ser editado: para trocar URL, eventos ou secret, crie outro e apague o antigo.
+
+5. **Variáveis** na `api` (o `worker` as recebe por referência, veja
+   `deploy/railway.worker.env.example`): `SUBSCRIPTION_BILLING_PROVIDER=abacatepay`, a chave, o
+   secret e os três produtos. Faça o redeploy dos dois. Nunca coloque esses valores no git.
+6. **Teste** no Modo Teste: assine pela tela Assinatura, simule o pagamento e confira que a tela
+   mostra o plano; troque de plano e confira, no dashboard, que **só uma** assinatura continua ativa;
+   cancele e confira o mesmo. A lista completa do que só um teste real confirma está em
+   [docs/operations.md](docs/operations.md#teacher-subscription-abacatepay).
+
+### Antes de cobrar de verdade
+
+- [ ] CNPJ ativo e conta AbacatePay verificada, com assinaturas liberadas.
+- [ ] Site no domínio próprio, com **Termos de uso** e **Política de privacidade** definitivos.
+- [ ] Rodapé do site com o **CNPJ** e links para os termos e a privacidade (hoje o CNPJ não está
+      lá: é preciso acrescentá-lo no código).
+- [ ] Os itens do Modo Teste conferidos.
+- [ ] Chave `abc_prod_`, três produtos e webhook criados com o Modo Teste **desligado**.
+- [ ] Uma assinatura real feita e cancelada por você, com o estorno se for o caso.

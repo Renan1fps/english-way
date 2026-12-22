@@ -37,7 +37,52 @@ The stack differs from production in three ways, all refused when `NODE_ENV=prod
 The fake checkout and payment URLs have no web page; the tests call the API instead. While the
 provider is `fake`, the API offers no payment link, `GET /teacher/subscription` answers
 `checkoutAvailable: false` and `GET /teacher/payments/account` answers `available: false`, so the
-web shows both as not yet available. A real adapter must use another provider name.
+web shows the subscription as not yet available. Students never pay through the platform, and the web
+has no screen for it. For the subscription's real provider, see below.
+
+## Teacher subscription (AbacatePay)
+
+`SUBSCRIPTION_BILLING_PROVIDER=abacatepay` turns it on; `fake` (the default) keeps development,
+tests and E2E off the network. The API and the worker both need the variables, and refuse to start
+without them:
+
+| Variable                          | Value                                                  |
+| --------------------------------- | ------------------------------------------------------ |
+| `ABACATEPAY_API_KEY`              | `abc_dev_` (test mode) or `abc_prod_`. Secret          |
+| `ABACATEPAY_WEBHOOK_SECRET`       | The webhook's secret, 32 characters or more. Secret    |
+| `ABACATEPAY_PRODUCT_INICIO`       | Monthly product, R$ 29,90, no trial                    |
+| `ABACATEPAY_PRODUCT_PROFISSIONAL` | Monthly product, R$ 49,90, no trial                    |
+| `ABACATEPAY_PRODUCT_SEM_LIMITE`   | Monthly product, R$ 89,90, no trial                    |
+| `ABACATEPAY_METHODS`              | `CARD` (default), or `CARD,PIX`                        |
+
+**Webhook registration.** A v2 webhook, one per environment, to
+`<API_URL>/api/v1/webhooks/subscriptions/abacatepay`, with the events `subscription.completed`,
+`subscription.renewed`, `subscription.trial_started`, `subscription.payment_failed` and
+`subscription.cancelled`. Each delivery must carry the secret (`X-Webhook-Secret`) and a valid
+`X-Webhook-Signature` over the raw body; otherwise the answer is 401, which AbacatePay does not
+retry. The secret also arrives in the query string, which the logs mask.
+
+**What happens.** A plan change is a new checkout, charged at once; the old subscription is canceled
+at the provider when the new one is paid. Canceling in the app stops billing at once and keeps access
+until the paid period ends. The webhooks carry no period end, so it is the payment date plus one
+month.
+
+**To confirm in test mode.** The adapter was built from the documentation only, with no API key.
+Before production, check with an `abc_dev_` key that:
+
+1. Creating a checkout accepts our body: one product, `methods`, `retryPolicy`, `externalId`,
+   `completionUrl`, `returnUrl`.
+2. `data.checkout.externalId` comes back on every `subscription.*` event, renewals and
+   cancellations included. Without it an event is ignored.
+3. `data.subscription.createdAt` and `data.payment.updatedAt` are present.
+4. The signature is base64 HMAC-SHA256 of the raw body with the documented public key, and the
+   secret arrives in `X-Webhook-Secret`.
+5. Canceling through the API emits `cancelPolicy: NOW`, stops payment retries, and answers the
+   documented errors for a subscription already canceled.
+6. The billing period is one calendar month.
+
+Renewals cannot be simulated in test mode: watch the first real one. Subscriptions must also be
+enabled on the production account.
 
 ## Alerts
 

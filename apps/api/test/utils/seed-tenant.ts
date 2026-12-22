@@ -132,7 +132,7 @@ async function seedMoneyAndFiles(
   });
   await insert(dataSource, Subscription, {
     teacherId,
-    plan: 'mensal',
+    plan: 'profissional',
     status: 'active',
     gateway: 'fake',
     gatewaySubscriptionId: `sub_${teacherId}`,

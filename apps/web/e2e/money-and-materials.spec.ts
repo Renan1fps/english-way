@@ -58,7 +58,7 @@ test('Deve cobrar, compartilhar, receber e guardar materiais', async ({ page, co
   await expect(page.getByText('Os arquivos e links que você compartilhar')).toBeVisible();
 });
 
-test('Deve abrir as configurações de pagamentos, agenda e assinatura', async ({ page }) => {
+test('Deve abrir as configurações de agenda e assinatura', async ({ page }) => {
   await signUpWithStudent(page);
 
   await page.goto('/app/configuracoes');
@@ -69,11 +69,11 @@ test('Deve abrir as configurações de pagamentos, agenda e assinatura', async (
   await expect(page).toHaveURL(/google-agenda\?calendar=erro$/);
   await expect(page.getByText('Não foi possível conectar')).toBeVisible();
 
-  await page.goto('/app/configuracoes/pagamentos');
-  await expect(page.getByText('Pagamento ainda indisponível')).toBeVisible();
-  await expect(page.getByLabel('Seu CPF')).toBeHidden();
+  await page.goto('/app/configuracoes');
+  await expect(page.getByRole('link', { name: /Pagamentos/ })).toBeHidden();
 
   await page.goto('/app/assinatura');
   await expect(page.getByText(/de teste, até/)).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Pagamento ainda indisponível' })).toBeDisabled();
+  await expect(page.getByText('O pagamento ainda não está disponível.')).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Plano Início' })).toContainText('Até 5 alunos');
 });

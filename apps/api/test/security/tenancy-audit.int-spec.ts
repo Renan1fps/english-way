@@ -216,6 +216,7 @@ const ALLOWLIST: Record<string, string> = {
   'GET /teacher/payments/account': OWN,
   'POST /teacher/payments/account': OWN,
   'GET /teacher/subscription': OWN,
+  'POST /teacher/subscription/cancel': OWN,
   'POST /teacher/subscription/checkout': OWN,
   'DELETE /teacher/account': `${OWN}; test/account checks that other tenants survive`,
   'DELETE /student/account': 'Deletes the signed-in user only; test/account covers it',

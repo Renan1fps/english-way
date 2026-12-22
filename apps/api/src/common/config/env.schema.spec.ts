@@ -48,28 +48,39 @@ test.each([
   expect(() => validateEnv({ ...validEnv, [name]: value })).toThrow(name);
 });
 
-test('Deve usar o plano mensal e 7 dias de carência quando não configurados', () => {
-  const env = validateEnv({ ...validEnv, SUBSCRIPTION_PLANS: '' });
-  expect(env.SUBSCRIPTION_PLANS).toEqual([{ id: 'mensal', priceCents: 4990, interval: 'month' }]);
+const abacatepayEnv = {
+  SUBSCRIPTION_BILLING_PROVIDER: 'abacatepay',
+  ABACATEPAY_API_KEY: 'abc_dev_key',
+  ABACATEPAY_WEBHOOK_SECRET: 'w'.repeat(32),
+  ABACATEPAY_PRODUCT_INICIO: 'prod_1',
+  ABACATEPAY_PRODUCT_PROFISSIONAL: 'prod_2',
+  ABACATEPAY_PRODUCT_SEM_LIMITE: 'prod_3',
+};
+
+test('Deve cobrar as assinaturas pelo provedor falso e dar 7 dias de carência por padrão', () => {
+  const env = validateEnv(validEnv);
+  expect(env.SUBSCRIPTION_BILLING_PROVIDER).toBe('fake');
+  expect(env.ABACATEPAY_METHODS).toEqual(['CARD']);
   expect(env.SUBSCRIPTION_GRACE_DAYS).toBe(7);
 });
 
-test('Deve ler os planos de SUBSCRIPTION_PLANS', () => {
-  const plans = [{ id: 'anual', priceCents: 49900, interval: 'year' }];
-  const env = validateEnv({ ...validEnv, SUBSCRIPTION_PLANS: JSON.stringify(plans) });
-  expect(env.SUBSCRIPTION_PLANS).toEqual(plans);
+test('Deve ler a configuração da AbacatePay, com os métodos escolhidos', () => {
+  const env = validateEnv({ ...validEnv, ...abacatepayEnv, ABACATEPAY_METHODS: 'CARD, PIX' });
+  expect(env.ABACATEPAY_METHODS).toEqual(['CARD', 'PIX']);
 });
 
+test.each(Object.keys(abacatepayEnv).filter((name) => name.startsWith('ABACATEPAY_')))(
+  'Não deve iniciar com a AbacatePay sem %s',
+  (name) => {
+    const env = { ...validEnv, ...abacatepayEnv, [name]: '' };
+    expect(() => validateEnv(env)).toThrow(name);
+  },
+);
+
 test.each([
-  'não é json',
-  '{}',
-  '[]',
-  '[{"id":"a","priceCents":0,"interval":"month"}]',
-  '[{"id":"a","priceCents":10.5,"interval":"month"}]',
-  '[{"id":"a","priceCents":10,"interval":"week"}]',
-  '[{"id":"a","priceCents":10,"interval":"month"},{"id":"a","priceCents":20,"interval":"year"}]',
-])('Não deve aceitar SUBSCRIPTION_PLANS %s', (value) => {
-  expect(() => validateEnv({ ...validEnv, SUBSCRIPTION_PLANS: value })).toThrow(
-    'SUBSCRIPTION_PLANS',
-  );
+  ['ABACATEPAY_WEBHOOK_SECRET', 'curto'],
+  ['ABACATEPAY_METHODS', 'BOLETO'],
+  ['SUBSCRIPTION_BILLING_PROVIDER', 'outro'],
+])('Não deve aceitar %s igual a %s', (name, value) => {
+  expect(() => validateEnv({ ...validEnv, ...abacatepayEnv, [name]: value })).toThrow(name);
 });

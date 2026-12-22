@@ -12,8 +12,8 @@ import { unwrap } from '@/lib/api/errors';
 import {
   newContractDraft,
   stepErrors,
+  stepsFor,
   toContractBody,
-  WIZARD_STEPS,
   type ContractDraft,
   type DraftErrors,
 } from '@/lib/contracts';
@@ -46,7 +46,8 @@ export function ContractWizard(props: WizardProps) {
   const [index, setIndex] = React.useState(0);
   const [errors, setErrors] = React.useState<DraftErrors>({});
   const create = useCreateContract(props);
-  const step = WIZARD_STEPS[index]!;
+  const steps = stepsFor(draft.type);
+  const step = steps[index]!;
   const { title, Step } = STEPS[step];
   const isReview = step === 'review';
   const submit = (event: React.FormEvent) => {
@@ -66,7 +67,7 @@ export function ContractWizard(props: WizardProps) {
       <div className="grid gap-4 px-4">
         <div className="grid gap-1" aria-live="polite">
           <p className="text-label text-muted-foreground">
-            Passo {index + 1} de {WIZARD_STEPS.length}
+            Passo {index + 1} de {steps.length}
           </p>
           <h3 className="text-title">{title}</h3>
         </div>

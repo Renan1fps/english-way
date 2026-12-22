@@ -1,3 +1,9 @@
+export { entitlementsOf, fitsStudentLimit, hasFeature } from './domain/entitlements';
+export type { Entitlements, PlanHolder } from './domain/entitlements';
+export { findPlan, PLAN_FEATURES, PLAN_IDS, PLANS } from './domain/plans';
+export type { Plan, PlanFeature, PlanId } from './domain/plans';
+export { planErrors } from './plan-errors';
+export { RequiresFeature } from './requires-feature.decorator';
 export { CurrentTeacher } from './current-teacher.decorator';
 export type { TeacherContext } from './current-teacher.decorator';
 export type { TeacherProfileDto, TeacherSummaryDto } from './dto/teacher-profile.dto';

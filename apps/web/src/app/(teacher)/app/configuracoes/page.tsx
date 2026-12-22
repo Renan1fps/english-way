@@ -24,11 +24,6 @@ const SECTIONS = [
     summary: 'Cancelamentos, reposições e pacotes',
   },
   {
-    href: '/app/configuracoes/pagamentos',
-    title: 'Pagamentos',
-    summary: 'Receber dos alunos pela plataforma',
-  },
-  {
     href: '/app/configuracoes/google-agenda',
     title: 'Google Agenda',
     summary: 'Suas aulas na sua agenda',

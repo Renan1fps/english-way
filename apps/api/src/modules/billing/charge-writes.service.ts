@@ -7,6 +7,7 @@ import { TenantRepository } from '../../common/tenant';
 import { ContractsService } from '../contracts';
 import type { CreditEntryDto } from '../contracts';
 import { StudentsService } from '../students';
+import { TeachersService } from '../teachers';
 import { chargeErrors } from './charge.errors';
 import { ChargeIssuer } from './charge-issuer';
 import { ChargeSettlement } from './charge-settlement';
@@ -32,6 +33,7 @@ export class ChargeWritesService {
     private readonly issuer: ChargeIssuer,
     private readonly settlement: ChargeSettlement,
     private readonly clock: Clock,
+    private readonly teachers: TeachersService,
   ) {
     this.charges = new TenantRepository(repository);
   }
@@ -44,15 +46,19 @@ export class ChargeWritesService {
     return runInTransaction(this.dataSource, async (tx) => (await this.issuer.issue(tx, charge))!);
   }
 
-  /** The credits and their charge exist together or not at all. A free pack has no charge. */
+  /**
+   * The credits and their charge exist together or not at all. A free pack has no charge, and
+   * neither has one sold on a plan without charges: the lesson credits are part of the agenda.
+   */
   async sellPack(teacherId: string, { contractId, purchasedOn }: PackRequest): Promise<PackSale> {
     const contract = await this.contracts.getContract(teacherId, contractId);
     const { studentId, priceCents, lessonsPerPack, collectionMode } = contract;
     const { name: studentName } = await this.students.getForTeacher(teacherId, studentId);
+    const chargesIt = await this.teachers.hasFeature(teacherId, 'charges');
     return runInTransaction(this.dataSource, async (tx) => {
       const purchase = { contractId, purchasedOn };
       const credits = await this.contracts.recordPackPurchase(teacherId, purchase, tx);
-      if (priceCents === 0) return { charge: null, credits };
+      if (priceCents === 0 || !chargesIt) return { charge: null, credits };
       const terms = { id: contractId, priceCents, lessonsPerPack: lessonsPerPack!, studentName };
       const draft = draftPackCharge(terms, purchasedOn);
       const owner = { teacherId, studentId, collectionMode, kind: 'pack' as const };

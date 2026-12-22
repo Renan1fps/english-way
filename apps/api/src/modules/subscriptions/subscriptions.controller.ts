@@ -1,5 +1,6 @@
-import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Post, UseGuards } from '@nestjs/common';
 import {
+  ApiBadGatewayResponse,
   ApiBadRequestResponse,
   ApiConflictResponse,
   ApiCookieAuth,
@@ -34,11 +35,20 @@ export class SubscriptionsController {
     return this.subscriptions.get(teacherId);
   }
 
+  @Post('cancel')
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({ type: SubscriptionDto, description: 'Valid until the paid period ends' })
+  @ApiConflictResponse({ description: 'NO_ACTIVE_SUBSCRIPTION' })
+  cancel(@CurrentTeacher() { teacherId }: TeacherContext): Promise<SubscriptionDto> {
+    return this.subscriptions.cancel(teacherId);
+  }
+
   @Post('checkout')
   @ApiCreatedResponse({ type: CheckoutDto })
   @ApiBadRequestResponse({ description: 'VALIDATION_FAILED' })
   @ApiConflictResponse({ description: 'SUBSCRIPTION_ACTIVE' })
   @ApiUnprocessableEntityResponse({ description: 'PLAN_NOT_FOUND' })
+  @ApiBadGatewayResponse({ description: 'PAYMENT_PROVIDER_UNAVAILABLE' })
   checkout(
     @CurrentTeacher() { teacherId }: TeacherContext,
     @CurrentUser() { email }: AuthUser,

@@ -21,12 +21,13 @@ import {
   ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
+  ApiPaymentRequiredResponse,
   ApiServiceUnavailableResponse,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { SESSION_COOKIE } from '../../common/auth';
-import { CurrentTeacher, TeacherGuard } from '../teachers';
+import { CurrentTeacher, RequiresFeature, TeacherGuard } from '../teachers';
 import type { TeacherContext } from '../teachers';
 import { CreateMaterialDto } from './dto/create-material.dto';
 import { ListMaterialsDto } from './dto/list-materials.dto';
@@ -38,12 +39,14 @@ import { MaterialsService } from './materials.service';
 @ApiCookieAuth(SESSION_COOKIE)
 @ApiUnauthorizedResponse({ description: 'UNAUTHENTICATED' })
 @ApiForbiddenResponse({ description: 'NOT_A_TEACHER' })
+@ApiPaymentRequiredResponse({ description: 'PLAN_FEATURE_REQUIRED, SUBSCRIPTION_REQUIRED' })
 @UseGuards(TeacherGuard)
 @Controller('teacher/materials')
 export class MaterialsController {
   constructor(private readonly materials: MaterialsService) {}
 
   @Post('upload-url')
+  @RequiresFeature('materials')
   @ApiCreatedResponse({ type: UploadUrlDto })
   @ApiBadRequestResponse({ description: 'VALIDATION_FAILED, FILE_TYPE_NOT_ALLOWED' })
   @ApiServiceUnavailableResponse({ description: 'STORAGE_NOT_CONFIGURED' })
@@ -55,6 +58,7 @@ export class MaterialsController {
   }
 
   @Post()
+  @RequiresFeature('materials')
   @ApiCreatedResponse({ type: MaterialDto })
   @ApiBadRequestResponse({
     description: 'VALIDATION_FAILED, UPLOAD_NOT_FOUND, LESSON_STUDENT_MISMATCH',

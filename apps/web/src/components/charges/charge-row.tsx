@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { CopyIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { ShareWhatsAppButton } from '@/components/sharing/share-whatsapp-button';
+import { useIsOutsidePlan } from '@/components/subscription/queries';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -76,9 +77,10 @@ async function copyLink(url: string) {
 
 function ChargeActions({ charge, timeZone }: { charge: Charge; timeZone: string }) {
   const { id, paymentUrl } = charge;
+  const isOutsidePlan = useIsOutsidePlan('charges');
   return (
     <div className="flex flex-wrap gap-2">
-      <MarkPaidDialog charge={charge} timeZone={timeZone} />
+      {!isOutsidePlan && <MarkPaidDialog charge={charge} timeZone={timeZone} />}
       <ShareWhatsAppButton kind="charge" id={id} size="sm" />
       {/* The quieter actions share a row, their text in line with the buttons' edge. */}
       <div className="-mx-4 flex flex-wrap">

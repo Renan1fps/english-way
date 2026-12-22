@@ -18,12 +18,14 @@ import { api } from '@/lib/api/client';
 import { unwrap } from '@/lib/api/errors';
 import { priceLabel, type Contract } from '@/lib/contracts';
 import { errorMessage } from '@/lib/errors';
+import { useIsOutsidePlan } from '@/components/subscription/queries';
 
 type PackProps = { contract: Contract; currentDay: string };
 
 export function PackDialog(props: PackProps) {
   const [isOpen, setIsOpen] = React.useState(false);
   const { type, priceCents, lessonsPerPack } = props.contract;
+  const isOutsidePlan = useIsOutsidePlan('charges');
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
@@ -35,8 +37,10 @@ export function PackDialog(props: PackProps) {
         <DialogHeader>
           <DialogTitle>Vender pacote</DialogTitle>
           <DialogDescription>
-            {priceLabel(type, priceCents, lessonsPerPack)}. Os créditos entram na hora e a cobrança
-            é criada.
+            {priceLabel(type, priceCents, lessonsPerPack)}. Os créditos entram na hora
+            {isOutsidePlan
+              ? ', sem cobrança: seu plano não inclui cobranças.'
+              : ' e a cobrança é criada.'}
           </DialogDescription>
         </DialogHeader>
         <PackForm {...props} onSold={() => setIsOpen(false)} />

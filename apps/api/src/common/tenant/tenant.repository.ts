@@ -35,6 +35,11 @@ export class TenantRepository<T extends TenantOwned> {
     return this.repository.find({ ...options, where: this.scope(teacherId, options.where) });
   }
 
+  async count(teacherId: string, options: FindManyOptions<T> = {}): Promise<number> {
+    assertTeacherId(teacherId);
+    return this.repository.count({ ...options, where: this.scope(teacherId, options.where) });
+  }
+
   async findOneOrFail(teacherId: string, id: string): Promise<T> {
     assertTeacherId(teacherId);
     this.assertId(id);

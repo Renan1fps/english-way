@@ -1,10 +1,11 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { EntityManager, In, Repository } from 'typeorm';
+import { DataSource, EntityManager, In, Not, Repository } from 'typeorm';
 import { CryptoService } from '../../common/crypto';
-import { isUniqueViolation } from '../../common/db';
+import { isUniqueViolation, runInTransaction } from '../../common/db';
 import { ProblemException } from '../../common/errors';
 import { TenantRepository } from '../../common/tenant';
+import { fitsStudentLimit, planErrors, TeachersService } from '../teachers';
 import { maskCpf } from './domain/cpf';
 import type { CreateStudentDto } from './dto/create-student.dto';
 import type { ListStudentsDto } from './dto/list-students.dto';
@@ -15,6 +16,8 @@ import type { StudentStatus } from './entities/student.entity';
 
 const EMAIL_CONSTRAINT = 'students_teacher_id_email_key';
 const LIKE_WILDCARDS = /[\\%_]/g;
+/** Who counts against the plan: everyone not archived, paused students included. */
+const ON_ROSTER = { status: Not('archived' as const) };
 
 /** What other modules may know about a student. */
 export type StudentSummary = {
@@ -40,6 +43,8 @@ export class StudentsService {
   constructor(
     @InjectRepository(Student) private readonly repository: Repository<Student>,
     private readonly crypto: CryptoService,
+    private readonly teachers: TeachersService,
+    private readonly dataSource: DataSource,
   ) {
     this.students = new TenantRepository(repository);
   }
@@ -103,18 +108,50 @@ export class StudentsService {
       goals: null,
       ...this.toColumns(input),
     };
-    return this.toDto(await this.persist(teacherId, this.repository.create(columns)));
+    const student = this.repository.create(columns);
+    const addsToRoster = input.status !== 'archived';
+    return this.toDto(await this.persistWithinLimit(teacherId, student, addsToRoster));
   }
 
   async update(teacherId: string, id: string, input: UpdateStudentDto): Promise<StudentDto> {
     const student = await this.students.findOneOrFail(teacherId, id);
+    const isReactivation = input.status !== undefined && input.status !== 'archived';
+    const addsToRoster = student.status === 'archived' && isReactivation;
     Object.assign(student, this.toColumns(input));
-    return this.toDto(await this.persist(teacherId, student));
+    return this.toDto(await this.persistWithinLimit(teacherId, student, addsToRoster));
   }
 
-  private async persist(teacherId: string, student: Student): Promise<Student> {
+  /** Refuses an invite from a roster that no longer fits the plan. */
+  async assertRosterFitsPlan(teacherId: string): Promise<void> {
+    const teacher = await this.teachers.getById(teacherId);
+    const active = await this.students.count(teacherId, { where: ON_ROSTER });
+    if (!fitsStudentLimit(teacher, active)) throw planErrors.studentLimitReached();
+  }
+
+  /** A student who joins the roster must fit the plan; other changes are never refused. */
+  private persistWithinLimit(
+    teacherId: string,
+    student: Student,
+    addsToRoster: boolean,
+  ): Promise<Student> {
+    if (!addsToRoster) return this.persist(teacherId, student, this.students);
+    return runInTransaction(this.dataSource, async (tx) => {
+      // The teacher's row is held until commit, so that concurrent additions count one by one.
+      const holder = await this.teachers.lockSubscriptionState(teacherId, tx);
+      const students = new TenantRepository(tx.getRepository(Student));
+      const active = await students.count(teacherId, { where: ON_ROSTER });
+      if (!holder || !fitsStudentLimit(holder, active + 1)) throw planErrors.studentLimitReached();
+      return this.persist(teacherId, student, students);
+    });
+  }
+
+  private async persist(
+    teacherId: string,
+    student: Student,
+    students: TenantRepository<Student>,
+  ): Promise<Student> {
     try {
-      return await this.students.save(teacherId, student);
+      return await students.save(teacherId, student);
     } catch (error) {
       if (!isUniqueViolation(error, EMAIL_CONSTRAINT)) throw error;
       throw new ProblemException(

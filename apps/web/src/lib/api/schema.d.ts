@@ -1140,6 +1140,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/teacher/subscription/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SubscriptionsController_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/teacher/subscription/checkout": {
         parameters: {
             query?: never;
@@ -1310,6 +1326,11 @@ export interface components {
             timezone: string;
             /** @enum {string} */
             subscriptionStatus: "trialing" | "active" | "past_due" | "canceled";
+            /**
+             * @description Null until subscribing
+             * @enum {string|null}
+             */
+            subscriptionPlan: "inicio" | "profissional" | "sem_limite" | null;
             /** Format: date-time */
             trialEndsAt: string;
             phone: string | null;
@@ -2146,30 +2167,42 @@ export interface components {
             whatsappUrl: string;
         };
         SubscriptionPlanDto: {
-            /** @example mensal */
-            id: string;
-            /** @description BRL cents */
-            priceCents: number;
             /** @enum {string} */
-            interval: "month" | "year";
+            id: "inicio" | "profissional" | "sem_limite";
+            /** @example Profissional */
+            name: string;
+            /** @description Monthly, in BRL cents */
+            priceCents: number;
+            /** @description Active students; null is unlimited */
+            studentLimit: number | null;
+            features: ("charges" | "calendar" | "materials" | "csv_import")[];
         };
         SubscriptionDto: {
             /** @enum {string} */
             status: "trialing" | "active" | "past_due" | "canceled";
-            /** @description Null until the first subscription */
-            plan: string | null;
+            /**
+             * @description Null until subscribing
+             * @enum {string|null}
+             */
+            plan: "inicio" | "profissional" | "sem_limite" | null;
             /** Format: date-time */
             trialEndsAt: string;
             /** @description Zero once the status is no longer `trialing` */
             daysLeftInTrial: number;
             /** Format: date-time */
             currentPeriodEnd: string | null;
+            /** @description Canceled, and valid until `currentPeriodEnd` */
+            cancelAtPeriodEnd: boolean;
+            /** @description Active students allowed now; null is unlimited */
+            studentLimit: number | null;
+            /** @description What may be used now */
+            features: ("charges" | "calendar" | "materials" | "csv_import")[];
             /** @description False while there is no provider that can take the payment */
             checkoutAvailable: boolean;
             plans: components["schemas"]["SubscriptionPlanDto"][];
         };
         CreateCheckoutDto: {
-            /** @example mensal */
+            /** @example profissional */
             planId: string;
         };
         CheckoutDto: {
@@ -2697,6 +2730,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLAN_FEATURE_REQUIRED, SUBSCRIPTION_REQUIRED */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description NOT_A_TEACHER */
             403: {
                 headers: {
@@ -2781,6 +2821,13 @@ export interface operations {
             };
             /** @description UNAUTHENTICATED */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description STUDENT_LIMIT_REACHED, SUBSCRIPTION_REQUIRED */
+            402: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2876,6 +2923,13 @@ export interface operations {
             };
             /** @description UNAUTHENTICATED */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description STUDENT_LIMIT_REACHED, SUBSCRIPTION_REQUIRED */
+            402: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3026,6 +3080,13 @@ export interface operations {
             };
             /** @description UNAUTHENTICATED */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description STUDENT_LIMIT_REACHED, SUBSCRIPTION_REQUIRED */
+            402: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3778,6 +3839,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLAN_FEATURE_REQUIRED, SUBSCRIPTION_REQUIRED */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description NOT_A_TEACHER */
             403: {
                 headers: {
@@ -3817,6 +3885,13 @@ export interface operations {
             };
             /** @description UNAUTHENTICATED */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PLAN_FEATURE_REQUIRED, SUBSCRIPTION_REQUIRED */
+            402: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3873,6 +3948,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLAN_FEATURE_REQUIRED, SUBSCRIPTION_REQUIRED */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description NOT_A_TEACHER */
             403: {
                 headers: {
@@ -3920,6 +4002,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLAN_FEATURE_REQUIRED, SUBSCRIPTION_REQUIRED */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description NOT_A_TEACHER */
             403: {
                 headers: {
@@ -3956,6 +4045,13 @@ export interface operations {
             };
             /** @description UNAUTHENTICATED */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PLAN_FEATURE_REQUIRED, SUBSCRIPTION_REQUIRED */
+            402: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5347,6 +5443,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLAN_FEATURE_REQUIRED, SUBSCRIPTION_REQUIRED */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description NOT_A_TEACHER */
             403: {
                 headers: {
@@ -5377,6 +5480,13 @@ export interface operations {
             };
             /** @description UNAUTHENTICATED */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PLAN_FEATURE_REQUIRED, SUBSCRIPTION_REQUIRED */
+            402: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5415,6 +5525,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLAN_FEATURE_REQUIRED, SUBSCRIPTION_REQUIRED */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description NOT_A_TEACHER */
             403: {
                 headers: {
@@ -5442,6 +5559,13 @@ export interface operations {
             };
             /** @description UNAUTHENTICATED */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PLAN_FEATURE_REQUIRED, SUBSCRIPTION_REQUIRED */
+            402: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5493,6 +5617,13 @@ export interface operations {
             };
             /** @description UNAUTHENTICATED */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PLAN_FEATURE_REQUIRED, SUBSCRIPTION_REQUIRED */
+            402: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5552,6 +5683,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLAN_FEATURE_REQUIRED, SUBSCRIPTION_REQUIRED */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description NOT_A_TEACHER */
             403: {
                 headers: {
@@ -5598,6 +5736,13 @@ export interface operations {
             };
             /** @description UNAUTHENTICATED */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PLAN_FEATURE_REQUIRED, SUBSCRIPTION_REQUIRED */
+            402: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5651,6 +5796,13 @@ export interface operations {
             };
             /** @description UNAUTHENTICATED */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PLAN_FEATURE_REQUIRED, SUBSCRIPTION_REQUIRED */
+            402: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5712,6 +5864,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLAN_FEATURE_REQUIRED, SUBSCRIPTION_REQUIRED */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description NOT_A_TEACHER */
             403: {
                 headers: {
@@ -5768,6 +5927,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLAN_FEATURE_REQUIRED, SUBSCRIPTION_REQUIRED */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description NOT_A_TEACHER */
             403: {
                 headers: {
@@ -5816,6 +5982,13 @@ export interface operations {
             };
             /** @description UNAUTHENTICATED */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PLAN_FEATURE_REQUIRED, SUBSCRIPTION_REQUIRED */
+            402: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6275,6 +6448,47 @@ export interface operations {
             };
         };
     };
+    SubscriptionsController_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Valid until the paid period ends */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionDto"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NOT_A_TEACHER */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NO_ACTIVE_SUBSCRIPTION */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     SubscriptionsController_checkout: {
         parameters: {
             query?: never;
@@ -6326,6 +6540,13 @@ export interface operations {
             };
             /** @description PLAN_NOT_FOUND */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PAYMENT_PROVIDER_UNAVAILABLE */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };

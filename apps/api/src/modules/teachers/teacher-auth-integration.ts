@@ -27,7 +27,9 @@ export class TeacherAuthIntegration implements UserRegisteredHandler, MeContribu
   async contribute(userId: string): Promise<{ teacher: TeacherSummaryDto | null }> {
     const profile = await this.teachers.findByUserId(userId);
     if (!profile) return { teacher: null };
-    const { id, displayName, timezone, subscriptionStatus, trialEndsAt } = profile;
-    return { teacher: { id, displayName, timezone, subscriptionStatus, trialEndsAt } };
+    const { id, displayName, timezone, trialEndsAt } = profile;
+    const { subscriptionStatus, subscriptionPlan } = profile;
+    const plan = { subscriptionStatus, subscriptionPlan };
+    return { teacher: { id, displayName, timezone, ...plan, trialEndsAt } };
   }
 }

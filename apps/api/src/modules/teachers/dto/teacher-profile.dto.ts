@@ -1,4 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { PLAN_IDS } from '../domain/plans';
+import type { PlanId } from '../domain/plans';
 import { SUBSCRIPTION_STATUSES } from '../entities/teacher.entity';
 import type { SubscriptionStatus } from '../entities/teacher.entity';
 
@@ -15,6 +17,9 @@ export class TeacherSummaryDto {
 
   @ApiProperty({ enum: SUBSCRIPTION_STATUSES })
   subscriptionStatus!: SubscriptionStatus;
+
+  @ApiProperty({ enum: PLAN_IDS, nullable: true, description: 'Null until subscribing' })
+  subscriptionPlan!: PlanId | null;
 
   @ApiProperty({ type: String, format: 'date-time' })
   trialEndsAt!: Date;

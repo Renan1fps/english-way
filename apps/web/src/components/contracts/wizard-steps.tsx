@@ -1,8 +1,6 @@
 import * as React from 'react';
 import { Input } from '@/components/ui/input';
-import { NativeSelect } from '@/components/ui/native-select';
 import {
-  COLLECTION_LABELS,
   CONTRACT_TYPE_LABELS,
   MAX_BILLING_DAY,
   priceLabel,
@@ -134,37 +132,16 @@ function SlotsStep({ draft, errors, onChange }: StepProps) {
   );
 }
 
+// Only a monthly contract reaches this step.
 function BillingStep({ draft, errors, onChange }: StepProps) {
   return (
-    <>
-      {draft.type === 'monthly' && (
-        <Field
-          label="Dia de vencimento"
-          hint={`De 1 a ${MAX_BILLING_DAY}.`}
-          error={errors.billingDay}
-        >
-          <Input
-            inputMode="numeric"
-            value={draft.billingDay}
-            onChange={(event) => onChange({ billingDay: event.target.value })}
-          />
-        </Field>
-      )}
-      <Field label="Forma de cobrança">
-        <NativeSelect
-          value={draft.collectionMode}
-          onChange={(event) =>
-            onChange({ collectionMode: event.target.value as ContractDraft['collectionMode'] })
-          }
-        >
-          {Object.entries(COLLECTION_LABELS).map(([mode, label]) => (
-            <option key={mode} value={mode}>
-              {label}
-            </option>
-          ))}
-        </NativeSelect>
-      </Field>
-    </>
+    <Field label="Dia de vencimento" hint={`De 1 a ${MAX_BILLING_DAY}.`} error={errors.billingDay}>
+      <Input
+        inputMode="numeric"
+        value={draft.billingDay}
+        onChange={(event) => onChange({ billingDay: event.target.value })}
+      />
+    </Field>
   );
 }
 
@@ -205,7 +182,6 @@ function ReviewStep({ draft }: StepProps) {
     ['Valor', priceLabel(draft.type, body.priceCents, body.lessonsPerPack ?? null)],
     ['Horários', draft.slots.map(slotLabel).join(', ') || 'Sem horários fixos'],
     ['Vencimento', body.billingDay ? `Todo dia ${body.billingDay}` : null],
-    ['Cobrança', COLLECTION_LABELS[draft.collectionMode]],
     ['Início', shortDate(draft.startsOn)],
     ['Fim', draft.endsOn ? shortDate(draft.endsOn) : 'Sem data de fim'],
     ['Link', body.defaultMeetingUrl],
@@ -229,7 +205,7 @@ export const STEPS: Record<WizardStep, { title: string; Step: React.ComponentTyp
   type: { title: 'Tipo de contrato', Step: TypeStep },
   price: { title: 'Preço', Step: PriceStep },
   slots: { title: 'Horários fixos', Step: SlotsStep },
-  billing: { title: 'Cobrança', Step: BillingStep },
+  billing: { title: 'Vencimento', Step: BillingStep },
   period: { title: 'Início e fim', Step: PeriodStep },
   review: { title: 'Revisão', Step: ReviewStep },
 };

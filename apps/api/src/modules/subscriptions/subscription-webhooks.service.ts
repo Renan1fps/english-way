@@ -25,6 +25,7 @@ export class SubscriptionWebhooksService {
       throw new ProblemException(HttpStatus.NOT_FOUND, 'NOT_FOUND', 'Resource not found');
     }
     const event = this.verify(headers, rawBody);
+    if (!event) return;
     const stored = {
       gateway: `${gateway}${PLATFORM_SUFFIX}`,
       externalEventId: event.externalEventId,

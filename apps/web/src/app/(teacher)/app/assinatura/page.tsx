@@ -5,6 +5,10 @@ import { getTeacherTimeZone } from '@/lib/teacher';
 
 export const metadata: Metadata = { title: 'Assinatura' };
 
-export default async function SubscriptionPage() {
-  return <SubscriptionScreen timeZone={await getTeacherTimeZone()} />;
+type SubscriptionPageProps = { searchParams: Promise<{ pagamento?: string }> };
+
+export default async function SubscriptionPage({ searchParams }: SubscriptionPageProps) {
+  // `?pagamento=ok` is where the payment provider sends the teacher back.
+  const [{ pagamento }, timeZone] = await Promise.all([searchParams, getTeacherTimeZone()]);
+  return <SubscriptionScreen timeZone={timeZone} isBackFromPayment={pagamento === 'ok'} />;
 }

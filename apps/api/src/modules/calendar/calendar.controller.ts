@@ -18,13 +18,14 @@ import {
   ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
+  ApiPaymentRequiredResponse,
   ApiQuery,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { SESSION_COOKIE } from '../../common/auth';
-import { CurrentTeacher, TeacherGuard } from '../teachers';
+import { CurrentTeacher, RequiresFeature, TeacherGuard } from '../teachers';
 import type { TeacherContext } from '../teachers';
 import { CalendarConnectionsService } from './calendar-connections.service';
 import { CALENDAR_STATE_COOKIE, CalendarOauthService } from './calendar-oauth.service';
@@ -39,6 +40,7 @@ function text(value: unknown): string | undefined {
 @ApiCookieAuth(SESSION_COOKIE)
 @ApiUnauthorizedResponse({ description: 'UNAUTHENTICATED' })
 @ApiForbiddenResponse({ description: 'NOT_A_TEACHER' })
+@ApiPaymentRequiredResponse({ description: 'PLAN_FEATURE_REQUIRED, SUBSCRIPTION_REQUIRED' })
 @UseGuards(TeacherGuard)
 @Controller('teacher/calendar')
 export class CalendarController {
@@ -48,12 +50,14 @@ export class CalendarController {
   ) {}
 
   @Get('connect')
+  @RequiresFeature('calendar')
   @ApiFoundResponse({ description: 'To Google, or to /app/configuracoes?calendar=erro' })
   connect(@CurrentTeacher() { teacherId }: TeacherContext, @Res() response: Response): void {
     response.redirect(this.oauth.start(teacherId, response));
   }
 
   @Get('callback')
+  @RequiresFeature('calendar')
   @ApiQuery({ name: 'code', required: false })
   @ApiQuery({ name: 'state', required: false })
   @ApiFoundResponse({ description: 'To /app/configuracoes?calendar=ok, or calendar=erro' })
@@ -75,6 +79,7 @@ export class CalendarController {
   }
 
   @Patch()
+  @RequiresFeature('calendar')
   @ApiOkResponse({ type: CalendarDto })
   @ApiBadRequestResponse({ description: 'VALIDATION_FAILED' })
   @ApiNotFoundResponse({ description: 'NOT_FOUND: not connected' })

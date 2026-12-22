@@ -78,13 +78,13 @@ describe('Contratos do aluno', () => {
     expect(screen.queryByLabelText('Início')).not.toBeInTheDocument();
     await userEvent.clear(price);
     await userEvent.type(price, '720');
-    await userEvent.selectOptions(screen.getByLabelText('Forma de cobrança'), 'platform');
+    expect(screen.queryByLabelText('Forma de cobrança')).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Salvar contrato' }));
 
     expect(mocks.PATCH).toHaveBeenCalledWith('/teacher/contracts/{id}', {
       params: { path: { id: 'c1' } },
-      body: { priceCents: 72000, collectionMode: 'platform' },
+      body: { priceCents: 72000 },
     });
   });
 

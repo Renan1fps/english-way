@@ -555,6 +555,9 @@
           "401": {
             "description": "UNAUTHENTICATED"
           },
+          "402": {
+            "description": "PLAN_FEATURE_REQUIRED, SUBSCRIPTION_REQUIRED"
+          },
           "403": {
             "description": "NOT_A_TEACHER"
           },
@@ -659,6 +662,9 @@
           "401": {
             "description": "UNAUTHENTICATED"
           },
+          "402": {
+            "description": "STUDENT_LIMIT_REACHED, SUBSCRIPTION_REQUIRED"
+          },
           "403": {
             "description": "NOT_A_TEACHER"
           },
@@ -757,6 +763,9 @@
           },
           "401": {
             "description": "UNAUTHENTICATED"
+          },
+          "402": {
+            "description": "STUDENT_LIMIT_REACHED, SUBSCRIPTION_REQUIRED"
           },
           "403": {
             "description": "NOT_A_TEACHER"
@@ -916,6 +925,9 @@
           },
           "401": {
             "description": "UNAUTHENTICATED"
+          },
+          "402": {
+            "description": "STUDENT_LIMIT_REACHED, SUBSCRIPTION_REQUIRED"
           },
           "403": {
             "description": "NOT_A_TEACHER"
@@ -1652,6 +1664,9 @@
           "401": {
             "description": "UNAUTHENTICATED"
           },
+          "402": {
+            "description": "PLAN_FEATURE_REQUIRED, SUBSCRIPTION_REQUIRED"
+          },
           "403": {
             "description": "NOT_A_TEACHER"
           },
@@ -1699,6 +1714,9 @@
           },
           "401": {
             "description": "UNAUTHENTICATED"
+          },
+          "402": {
+            "description": "PLAN_FEATURE_REQUIRED, SUBSCRIPTION_REQUIRED"
           },
           "403": {
             "description": "NOT_A_TEACHER"
@@ -1758,6 +1776,9 @@
           "401": {
             "description": "UNAUTHENTICATED"
           },
+          "402": {
+            "description": "PLAN_FEATURE_REQUIRED, SUBSCRIPTION_REQUIRED"
+          },
           "403": {
             "description": "NOT_A_TEACHER"
           },
@@ -1795,6 +1816,9 @@
           "401": {
             "description": "UNAUTHENTICATED"
           },
+          "402": {
+            "description": "PLAN_FEATURE_REQUIRED, SUBSCRIPTION_REQUIRED"
+          },
           "403": {
             "description": "NOT_A_TEACHER"
           },
@@ -1831,6 +1855,9 @@
           },
           "401": {
             "description": "UNAUTHENTICATED"
+          },
+          "402": {
+            "description": "PLAN_FEATURE_REQUIRED, SUBSCRIPTION_REQUIRED"
           },
           "403": {
             "description": "NOT_A_TEACHER"
@@ -3294,6 +3321,9 @@
           "401": {
             "description": "UNAUTHENTICATED"
           },
+          "402": {
+            "description": "PLAN_FEATURE_REQUIRED, SUBSCRIPTION_REQUIRED"
+          },
           "403": {
             "description": "NOT_A_TEACHER"
           }
@@ -3332,6 +3362,9 @@
           "401": {
             "description": "UNAUTHENTICATED"
           },
+          "402": {
+            "description": "PLAN_FEATURE_REQUIRED, SUBSCRIPTION_REQUIRED"
+          },
           "403": {
             "description": "NOT_A_TEACHER"
           }
@@ -3363,6 +3396,9 @@
           },
           "401": {
             "description": "UNAUTHENTICATED"
+          },
+          "402": {
+            "description": "PLAN_FEATURE_REQUIRED, SUBSCRIPTION_REQUIRED"
           },
           "403": {
             "description": "NOT_A_TEACHER"
@@ -3407,6 +3443,9 @@
           "401": {
             "description": "UNAUTHENTICATED"
           },
+          "402": {
+            "description": "PLAN_FEATURE_REQUIRED, SUBSCRIPTION_REQUIRED"
+          },
           "403": {
             "description": "NOT_A_TEACHER"
           },
@@ -3432,6 +3471,9 @@
           },
           "401": {
             "description": "UNAUTHENTICATED"
+          },
+          "402": {
+            "description": "PLAN_FEATURE_REQUIRED, SUBSCRIPTION_REQUIRED"
           },
           "403": {
             "description": "NOT_A_TEACHER"
@@ -3515,6 +3557,9 @@
           "401": {
             "description": "UNAUTHENTICATED"
           },
+          "402": {
+            "description": "PLAN_FEATURE_REQUIRED, SUBSCRIPTION_REQUIRED"
+          },
           "403": {
             "description": "NOT_A_TEACHER"
           },
@@ -3560,6 +3605,9 @@
           },
           "401": {
             "description": "UNAUTHENTICATED"
+          },
+          "402": {
+            "description": "PLAN_FEATURE_REQUIRED, SUBSCRIPTION_REQUIRED"
           },
           "403": {
             "description": "NOT_A_TEACHER"
@@ -3618,6 +3666,9 @@
           "401": {
             "description": "UNAUTHENTICATED"
           },
+          "402": {
+            "description": "PLAN_FEATURE_REQUIRED, SUBSCRIPTION_REQUIRED"
+          },
           "403": {
             "description": "NOT_A_TEACHER"
           },
@@ -3668,6 +3719,9 @@
           "401": {
             "description": "UNAUTHENTICATED"
           },
+          "402": {
+            "description": "PLAN_FEATURE_REQUIRED, SUBSCRIPTION_REQUIRED"
+          },
           "403": {
             "description": "NOT_A_TEACHER"
           },
@@ -3717,6 +3771,9 @@
           },
           "401": {
             "description": "UNAUTHENTICATED"
+          },
+          "402": {
+            "description": "PLAN_FEATURE_REQUIRED, SUBSCRIPTION_REQUIRED"
           },
           "403": {
             "description": "NOT_A_TEACHER"
@@ -3774,6 +3831,9 @@
           },
           "401": {
             "description": "UNAUTHENTICATED"
+          },
+          "402": {
+            "description": "PLAN_FEATURE_REQUIRED, SUBSCRIPTION_REQUIRED"
           },
           "403": {
             "description": "NOT_A_TEACHER"
@@ -4201,6 +4261,41 @@
         ]
       }
     },
+    "/teacher/subscription/cancel": {
+      "post": {
+        "operationId": "SubscriptionsController_cancel",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Valid until the paid period ends",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          },
+          "403": {
+            "description": "NOT_A_TEACHER"
+          },
+          "409": {
+            "description": "NO_ACTIVE_SUBSCRIPTION"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "teacher"
+        ]
+      }
+    },
     "/teacher/subscription/checkout": {
       "post": {
         "operationId": "SubscriptionsController_checkout",
@@ -4240,6 +4335,9 @@
           },
           "422": {
             "description": "PLAN_NOT_FOUND"
+          },
+          "502": {
+            "description": "PAYMENT_PROVIDER_UNAVAILABLE"
           }
         },
         "security": [
@@ -4638,6 +4736,16 @@
               "canceled"
             ]
           },
+          "subscriptionPlan": {
+            "type": "string",
+            "enum": [
+              "inicio",
+              "profissional",
+              "sem_limite"
+            ],
+            "nullable": true,
+            "description": "Null until subscribing"
+          },
           "trialEndsAt": {
             "type": "string",
             "format": "date-time"
@@ -4652,6 +4760,7 @@
           "displayName",
           "timezone",
           "subscriptionStatus",
+          "subscriptionPlan",
           "trialEndsAt",
           "phone"
         ]
@@ -7379,24 +7488,44 @@
         "properties": {
           "id": {
             "type": "string",
-            "example": "mensal"
+            "enum": [
+              "inicio",
+              "profissional",
+              "sem_limite"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "example": "Profissional"
           },
           "priceCents": {
             "type": "number",
-            "description": "BRL cents"
+            "description": "Monthly, in BRL cents"
           },
-          "interval": {
-            "type": "string",
-            "enum": [
-              "month",
-              "year"
-            ]
+          "studentLimit": {
+            "type": "number",
+            "nullable": true,
+            "description": "Active students; null is unlimited"
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "charges",
+                "calendar",
+                "materials",
+                "csv_import"
+              ]
+            }
           }
         },
         "required": [
           "id",
+          "name",
           "priceCents",
-          "interval"
+          "studentLimit",
+          "features"
         ]
       },
       "SubscriptionDto": {
@@ -7413,8 +7542,13 @@
           },
           "plan": {
             "type": "string",
+            "enum": [
+              "inicio",
+              "profissional",
+              "sem_limite"
+            ],
             "nullable": true,
-            "description": "Null until the first subscription"
+            "description": "Null until subscribing"
           },
           "trialEndsAt": {
             "type": "string",
@@ -7428,6 +7562,28 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "cancelAtPeriodEnd": {
+            "type": "boolean",
+            "description": "Canceled, and valid until `currentPeriodEnd`"
+          },
+          "studentLimit": {
+            "type": "number",
+            "nullable": true,
+            "description": "Active students allowed now; null is unlimited"
+          },
+          "features": {
+            "type": "array",
+            "description": "What may be used now",
+            "items": {
+              "type": "string",
+              "enum": [
+                "charges",
+                "calendar",
+                "materials",
+                "csv_import"
+              ]
+            }
           },
           "checkoutAvailable": {
             "type": "boolean",
@@ -7446,6 +7602,9 @@
           "trialEndsAt",
           "daysLeftInTrial",
           "currentPeriodEnd",
+          "cancelAtPeriodEnd",
+          "studentLimit",
+          "features",
           "checkoutAvailable",
           "plans"
         ]
@@ -7455,7 +7614,7 @@
         "properties": {
           "planId": {
             "type": "string",
-            "example": "mensal"
+            "example": "profissional"
           }
         },
         "required": [

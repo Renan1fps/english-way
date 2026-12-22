@@ -6,6 +6,8 @@ import { CircleCheckIcon, TriangleAlertIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { FormError } from '@/components/form/form-parts';
 import { ListSkeleton, LoadError } from '@/components/states/states';
+import { PlanNotice } from '@/components/subscription/plan-notice';
+import { useIsOutsidePlan } from '@/components/subscription/queries';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -44,7 +46,19 @@ export function CalendarScreen({ outcome }: { outcome?: CalendarOutcome }) {
   );
 }
 
+const CALENDAR_OUTSIDE_PLAN =
+  'Seu plano não inclui o Google Agenda. As aulas não são enviadas para a sua agenda.';
+
 function Connection({ calendar }: { calendar: Calendar }) {
+  const isOutsidePlan = useIsOutsidePlan('calendar');
+  if (isOutsidePlan) {
+    return (
+      <>
+        <PlanNotice message={CALENDAR_OUTSIDE_PLAN} />
+        {calendar.connected && <Disconnect />}
+      </>
+    );
+  }
   if (!calendar.connected) {
     return (
       <Button asChild className="justify-self-start">

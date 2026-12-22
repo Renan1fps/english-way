@@ -10,6 +10,7 @@ import { StudentsService } from './students.service';
 export const IMPORT_MAX_ROWS = 500;
 
 const DUPLICATE_MESSAGE = 'Já existe um aluno com este e-mail';
+const LIMIT_MESSAGE = 'O limite de alunos do seu plano foi atingido';
 
 function refusal(code: string, detail: string): ProblemException {
   return new ProblemException(HttpStatus.BAD_REQUEST, code, detail);
@@ -67,9 +68,13 @@ export class ImportService {
       const { id } = await this.students.create(teacherId, student);
       return { row, status: 'created', studentId: id };
     } catch (error) {
-      const isDuplicate = error instanceof ProblemException && error.code === 'STUDENT_EMAIL_TAKEN';
-      if (!isDuplicate) throw error;
-      return { row, status: 'skipped', errors: [DUPLICATE_MESSAGE] };
+      const code = error instanceof ProblemException ? error.code : null;
+      if (code === 'STUDENT_EMAIL_TAKEN') {
+        return { row, status: 'skipped', errors: [DUPLICATE_MESSAGE] };
+      }
+      // The rows before the limit stay, and each one after it says why it did not.
+      if (code !== 'STUDENT_LIMIT_REACHED') throw error;
+      return { row, status: 'failed', errors: [LIMIT_MESSAGE] };
     }
   }
 }

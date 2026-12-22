@@ -14,6 +14,7 @@ import { TeachersService } from '../teachers';
 import type { AcceptInviteDto } from './dto/accept-invite.dto';
 import type { InviteDto, InvitePreviewDto } from './dto/invite.dto';
 import { Student } from './entities/student.entity';
+import { StudentsService } from './students.service';
 
 export const INVITE_TTL_MS = 14 * 24 * 60 * 60 * 1000;
 
@@ -67,10 +68,12 @@ export class InvitesService {
     private readonly config: AppConfig,
     private readonly clock: Clock,
     private readonly dataSource: DataSource,
+    private readonly students: StudentsService,
   ) {}
 
   async create(request: InviteRequest): Promise<InviteDto> {
     const expiresAt = new Date(this.clock.now().getTime() + INVITE_TTL_MS);
+    await this.students.assertRosterFitsPlan(request.teacherId);
     // Read before the transaction, so that it takes no second connection while holding the lock.
     const { displayName } = await this.teachers.getById(request.teacherId);
     const { student, inviteUrl } = await runInTransaction(this.dataSource, async (manager) => {

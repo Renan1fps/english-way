@@ -15,13 +15,12 @@ import { Form } from '@/components/ui/form';
 import { FormSheet } from '@/components/ui/form-sheet';
 import { SheetFooter } from '@/components/ui/sheet';
 import { api } from '@/lib/api/client';
-import { COLLECTION_LABELS } from '@/lib/contracts';
 import { unwrap } from '@/lib/api/errors';
 import { teacherErrorMessage } from '@/lib/errors';
 import { parseBRL } from '@/lib/money';
 import { addDays, today } from '@/lib/time';
 import { MoneyInput } from './money-input';
-import { useCanCollect, useRefreshCharges } from './queries';
+import { useRefreshCharges } from './queries';
 
 const DEFAULT_DUE_DAYS = 7;
 const MAX_AMOUNT_CENTS = 100_000_000;
@@ -35,7 +34,6 @@ const chargeSchema = z.object({
   }, 'Informe um valor entre R$ 0,01 e R$ 1.000.000,00.'),
   dueOn: z.string().min(1, 'Escolha o vencimento.'),
   description: z.string().trim().min(1, 'Diga do que é a cobrança.'),
-  collectionMode: z.enum(['offline', 'platform']),
 });
 
 type ChargeValues = z.infer<typeof chargeSchema>;
@@ -68,7 +66,8 @@ function useCreateCharge(onCreated: () => void) {
     mutationFn: ({ amount, ...values }: ChargeValues) =>
       unwrap(
         api.POST('/teacher/charges', {
-          body: { ...values, amountCents: parseBRL(amount)! },
+          // Students pay the teacher outside the platform.
+          body: { ...values, amountCents: parseBRL(amount)!, collectionMode: 'offline' },
         }),
       ),
     onSuccess: async () => {
@@ -84,7 +83,7 @@ function NewChargeForm(props: NewChargeProps & { onCreated: () => void }) {
   const form = useForm<ChargeValues>({
     resolver: zodResolver(chargeSchema),
     defaultValues: {
-      ...{ studentId, amount: '', description: '', collectionMode: 'offline' as const },
+      ...{ studentId, amount: '', description: '' },
       dueOn: addDays(today(timeZone), DEFAULT_DUE_DAYS),
     },
   });
@@ -113,7 +112,6 @@ function NewChargeForm(props: NewChargeProps & { onCreated: () => void }) {
 type ChargeFieldsProps = { control: Control<ChargeValues>; hasStudent: boolean };
 
 function ChargeFields({ control, hasStudent }: ChargeFieldsProps) {
-  const canCollect = useCanCollect();
   return (
     <>
       {!hasStudent && <StudentField control={control} />}
@@ -128,15 +126,6 @@ function ChargeFields({ control, hasStudent }: ChargeFieldsProps) {
         maxLength={MAX_DESCRIPTION_LENGTH}
         hint="O aluno vê este texto."
       />
-      {canCollect && (
-        <SelectField control={control} name="collectionMode" label="Forma de cobrança">
-          {Object.entries(COLLECTION_LABELS).map(([mode, label]) => (
-            <option key={mode} value={mode}>
-              {label}
-            </option>
-          ))}
-        </SelectField>
-      )}
     </>
   );
 }

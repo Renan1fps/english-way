@@ -4,6 +4,8 @@ import * as React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ExternalLinkIcon, FileTextIcon, LinkIcon } from 'lucide-react';
 import { useStudents } from '@/components/students/queries';
+import { PlanNotice } from '@/components/subscription/plan-notice';
+import { useIsOutsidePlan } from '@/components/subscription/queries';
 import { EmptyState, ListSkeleton, LoadError } from '@/components/states/states';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -26,25 +28,16 @@ export function MaterialsPanel({ timeZone, studentId, lessonId }: MaterialsPanel
       unwrap(api.GET('/teacher/materials', { params: { query: { studentId, lessonId } } })),
   });
   const students = useStudents();
+  const isOutsidePlan = useIsOutsidePlan('materials');
   const names = new Map(students.data?.map(({ id, name }) => [id, name]));
   return (
     <div className="grid grid-cols-1 gap-4">
-      <div className="flex flex-wrap gap-2">
-        {(['file', 'link'] as const).map((kind) => (
-          <AddMaterialSheet
-            key={kind}
-            kind={kind}
-            timeZone={timeZone}
-            studentId={studentId}
-            lessonId={lessonId}
-          />
-        ))}
-      </div>
+      <AddMaterial timeZone={timeZone} studentId={studentId} lessonId={lessonId} />
       {materials.isError && (
         <LoadError error={materials.error} onRetry={() => void materials.refetch()} />
       )}
       {materials.isPending && <ListSkeleton label="Carregando materiais" />}
-      {materials.data?.length === 0 && (
+      {materials.data?.length === 0 && !isOutsidePlan && (
         <EmptyState
           message={
             lessonId
@@ -67,6 +60,21 @@ export function MaterialsPanel({ timeZone, studentId, lessonId }: MaterialsPanel
           </ul>
         </Card>
       )}
+    </div>
+  );
+}
+
+function AddMaterial(props: MaterialsPanelProps) {
+  if (useIsOutsidePlan('materials')) {
+    return (
+      <PlanNotice message="Seu plano não inclui materiais. Os que já foram enviados continuam disponíveis." />
+    );
+  }
+  return (
+    <div className="flex flex-wrap gap-2">
+      {(['file', 'link'] as const).map((kind) => (
+        <AddMaterialSheet key={kind} kind={kind} {...props} />
+      ))}
     </div>
   );
 }

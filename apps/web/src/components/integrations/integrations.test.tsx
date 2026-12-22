@@ -85,4 +85,20 @@ describe('Google Agenda', () => {
     });
     await vi.waitFor(() => expect(screen.getByRole('checkbox')).toBeChecked());
   });
+
+  test('Deve deixar só desconectar quando o plano não inclui o Google Agenda', async () => {
+    const connected = { connected: true, status: 'active', createMeetLinks: false };
+    mocks.GET.mockImplementation((path: string) =>
+      Promise.resolve(
+        apiResult(
+          path === '/teacher/subscription' ? { status: 'active', features: [] } : connected,
+        ),
+      ),
+    );
+    renderWithQuery(<CalendarScreen />);
+
+    expect(await screen.findByRole('note')).toHaveTextContent('não inclui o Google Agenda');
+    expect(screen.getByRole('button', { name: 'Desconectar' })).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+  });
 });

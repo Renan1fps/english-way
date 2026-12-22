@@ -140,4 +140,18 @@ describe('Materiais', () => {
       params: { path: { id: 'm1' } },
     });
   });
+
+  test('Deve manter a lista e esconder o envio quando o plano não inclui materiais', async () => {
+    mocks.GET.mockImplementation((path: string) => {
+      if (path === '/teacher/subscription') {
+        return Promise.resolve(apiResult({ status: 'active', features: [] }));
+      }
+      return Promise.resolve(apiResult(path === '/teacher/materials' ? [MATERIAL] : []));
+    });
+    open();
+
+    expect(await screen.findByRole('note')).toHaveTextContent('não inclui materiais');
+    expect(await screen.findByText('Phrasal verbs')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Enviar arquivo' })).not.toBeInTheDocument();
+  });
 });

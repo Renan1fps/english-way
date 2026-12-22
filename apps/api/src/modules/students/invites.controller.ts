@@ -6,6 +6,7 @@ import {
   ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
+  ApiPaymentRequiredResponse,
   ApiTags,
   ApiUnauthorizedResponse,
   ApiUnprocessableEntityResponse,
@@ -30,6 +31,7 @@ export class InvitesController {
   @ApiCreatedResponse({ type: InviteDto, description: 'Replaces earlier unused invites' })
   @ApiNotFoundResponse({ description: 'NOT_FOUND' })
   @ApiConflictResponse({ description: 'STUDENT_ALREADY_LINKED' })
+  @ApiPaymentRequiredResponse({ description: 'STUDENT_LIMIT_REACHED, SUBSCRIPTION_REQUIRED' })
   @ApiUnprocessableEntityResponse({ description: 'STUDENT_EMAIL_REQUIRED' })
   create(
     @CurrentTeacher() { teacherId }: TeacherContext,

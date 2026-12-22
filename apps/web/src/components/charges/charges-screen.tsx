@@ -4,6 +4,8 @@ import * as React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { TriangleAlertIcon } from 'lucide-react';
 import { useStudents } from '@/components/students/queries';
+import { PlanNotice } from '@/components/subscription/plan-notice';
+import { useIsOutsidePlan } from '@/components/subscription/queries';
 import { EmptyState, ListSkeleton, LoadError } from '@/components/states/states';
 import { Card } from '@/components/ui/card';
 import { NativeSelect } from '@/components/ui/native-select';
@@ -17,6 +19,9 @@ import { cn } from '@/lib/utils';
 import { ChargeRow } from './charge-row';
 import { NewChargeSheet } from './new-charge-sheet';
 
+const CHARGES_OUTSIDE_PLAN =
+  'Seu plano não inclui cobranças. O que já existe continua aqui para consulta.';
+
 const STATUS_TABS: { status: ChargeStatus; label: string; empty: string }[] = [
   { status: 'pending', label: 'Pendentes', empty: 'Nenhuma cobrança pendente.' },
   { status: 'overdue', label: 'Atrasadas', empty: 'Nenhuma cobrança atrasada.' },
@@ -29,6 +34,7 @@ type ChargesScreenProps = { timeZone: string; initialStudentId?: string };
 export function ChargesScreen({ timeZone, initialStudentId = '' }: ChargesScreenProps) {
   const [status, setStatus] = React.useState<ChargeStatus>('pending');
   const [studentId, setStudentId] = React.useState(initialStudentId);
+  const isOutsidePlan = useIsOutsidePlan('charges');
   const charges = useQuery({
     queryKey: ['charges', { status, studentId }],
     queryFn: () =>
@@ -42,8 +48,9 @@ export function ChargesScreen({ timeZone, initialStudentId = '' }: ChargesScreen
     <div className="grid max-w-[720px] grid-cols-1 gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-screen-title">Cobranças</h1>
-        <NewChargeSheet timeZone={timeZone} />
+        {!isOutsidePlan && <NewChargeSheet timeZone={timeZone} />}
       </div>
+      {isOutsidePlan && <PlanNotice message={CHARGES_OUTSIDE_PLAN} />}
       <Totals totals={charges.data?.totals} />
       <StudentFilter value={studentId} onChange={setStudentId} />
       <Tabs value={status} onValueChange={(value) => setStatus(value as ChargeStatus)}>

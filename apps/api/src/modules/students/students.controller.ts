@@ -7,6 +7,7 @@ import {
   ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
+  ApiPaymentRequiredResponse,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -46,6 +47,7 @@ export class StudentsController {
   @ApiCreatedResponse({ type: StudentDto })
   @ApiBadRequestResponse({ description: 'VALIDATION_FAILED' })
   @ApiConflictResponse({ description: 'STUDENT_EMAIL_TAKEN' })
+  @ApiPaymentRequiredResponse({ description: 'STUDENT_LIMIT_REACHED, SUBSCRIPTION_REQUIRED' })
   create(
     @CurrentTeacher() { teacherId }: TeacherContext,
     @Body() body: CreateStudentDto,
@@ -68,6 +70,7 @@ export class StudentsController {
   @ApiBadRequestResponse({ description: 'VALIDATION_FAILED' })
   @ApiNotFoundResponse({ description: 'NOT_FOUND' })
   @ApiConflictResponse({ description: 'STUDENT_EMAIL_TAKEN' })
+  @ApiPaymentRequiredResponse({ description: 'STUDENT_LIMIT_REACHED, SUBSCRIPTION_REQUIRED' })
   update(
     @CurrentTeacher() { teacherId }: TeacherContext,
     @Param('id') id: string,

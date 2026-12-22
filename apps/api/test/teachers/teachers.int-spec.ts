@@ -65,6 +65,7 @@ describe('Cadastro de professor', () => {
       displayName: 'Ana Souza',
       timezone: 'America/Sao_Paulo',
       subscriptionStatus: 'trialing',
+      subscriptionPlan: null,
       trialEndsAt: '2027-01-29T12:00:00.000Z',
     });
   });
@@ -136,6 +137,7 @@ describe('Perfil do professor', () => {
       phone: null,
       timezone: 'America/Sao_Paulo',
       subscriptionStatus: 'trialing',
+      subscriptionPlan: null,
       trialEndsAt: '2027-01-29T12:00:00.000Z',
     });
   });

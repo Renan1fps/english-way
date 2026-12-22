@@ -28,6 +28,10 @@ export class Subscription extends BaseEntity {
   gatewaySubscriptionId!: string | null;
 
   @Column({ type: 'timestamptz', nullable: true })
+  gatewaySubscriptionStartedAt!: Date | null;
+
+  /** Set while `status` is still active when the cancellation waits for the period to end. */
+  @Column({ type: 'timestamptz', nullable: true })
   canceledAt!: Date | null;
 
   /** When the newest applied event happened: providers may deliver out of order. */

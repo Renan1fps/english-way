@@ -5,6 +5,7 @@ import { JobsService } from '../../common/jobs';
 import { LessonsService } from '../scheduling';
 import type { LessonSummary } from '../scheduling';
 import { StudentsService } from '../students';
+import { TeachersService } from '../teachers';
 import { CalendarConnectionsService } from './calendar-connections.service';
 import type { ActiveConnection } from './calendar-connections.service';
 import { SYNC_JOB } from './calendar-job-names';
@@ -32,10 +33,11 @@ export class LessonSyncService {
     private readonly jobs: JobsService,
     private readonly config: AppConfig,
     private readonly clock: Clock,
+    private readonly teachers: TeachersService,
   ) {}
 
   async sync(ref: LessonRef): Promise<void> {
-    const connection = await this.connections.findActive(ref.teacherId);
+    const connection = await this.findConnection(ref.teacherId);
     if (!connection) return;
     const lesson = await this.lessons.findForTeacher(ref.teacherId, ref.lessonId);
     try {
@@ -51,7 +53,7 @@ export class LessonSyncService {
 
   /** One job per lesson in the next weeks, including canceled ones still in the calendar. */
   async syncUpcoming(teacherId: string): Promise<void> {
-    if (!(await this.connections.findActive(teacherId))) return;
+    if (!(await this.findConnection(teacherId))) return;
     const from = this.clock.now();
     const to = new Date(from.getTime() + WEEKS_AHEAD * WEEK_MS);
     const upcoming = await this.lessons.list(teacherId, { from, to });
@@ -62,6 +64,12 @@ export class LessonSyncService {
     for (const { id: lessonId } of outdated) {
       await this.jobs.enqueue(SYNC_JOB, { lessonId, teacherId }, { singletonKey: lessonId });
     }
+  }
+
+  /** Null when nothing is to be synced, also for a plan that does not include the calendar. */
+  private async findConnection(teacherId: string): Promise<ActiveConnection | null> {
+    if (!(await this.teachers.hasFeature(teacherId, 'calendar'))) return null;
+    return this.connections.findActive(teacherId);
   }
 
   private async save(connection: ActiveConnection, lesson: LessonSummary): Promise<void> {

@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { FormSheet } from '@/components/ui/form-sheet';
 import {
-  COLLECTION_LABELS,
   CONTRACT_STATUS_LABELS,
   CONTRACT_TYPE_LABELS,
   priceLabel,
@@ -80,10 +79,6 @@ function NewContractSheet({ studentId, currentDay }: { studentId: string; curren
 function ContractCard({ contract, currentDay }: { contract: Contract; currentDay: string }) {
   const { type, status, priceCents, lessonsPerPack, slots, billingDay, endsOn } = contract;
   const isActive = status === 'active';
-  const billing = [
-    billingDay && `Vence no dia ${billingDay}`,
-    COLLECTION_LABELS[contract.collectionMode],
-  ];
   return (
     <Card role="group" aria-label={CONTRACT_TYPE_LABELS[type]}>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -93,7 +88,7 @@ function ContractCard({ contract, currentDay }: { contract: Contract; currentDay
       <p className="font-medium">{priceLabel(type, priceCents, lessonsPerPack)}</p>
       <div className="grid gap-1 text-label text-muted-foreground">
         {slots && <p>{slots.map(slotLabel).join(', ')}</p>}
-        <p>{billing.filter(Boolean).join(' · ')}</p>
+        {billingDay && <p>Vence no dia {billingDay}</p>}
         <p>
           De {shortDate(contract.startsOn)}
           {endsOn ? ` até ${shortDate(endsOn)}` : ', sem data de fim'}

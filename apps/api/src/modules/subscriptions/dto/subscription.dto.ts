@@ -1,27 +1,31 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsNotEmpty, IsString } from 'class-validator';
-import { PLAN_INTERVALS } from '../../../common/config';
-import type { SubscriptionPlan } from '../../../common/config';
-import { SUBSCRIPTION_STATUSES } from '../../teachers';
-import type { SubscriptionStatus } from '../../teachers';
+import { PLAN_FEATURES, PLAN_IDS, SUBSCRIPTION_STATUSES } from '../../teachers';
+import type { PlanFeature, PlanId, SubscriptionStatus } from '../../teachers';
 
 export class SubscriptionPlanDto {
-  @ApiProperty({ example: 'mensal' })
-  id!: string;
+  @ApiProperty({ enum: PLAN_IDS })
+  id!: PlanId;
 
-  @ApiProperty({ description: 'BRL cents' })
+  @ApiProperty({ example: 'Profissional' })
+  name!: string;
+
+  @ApiProperty({ description: 'Monthly, in BRL cents' })
   priceCents!: number;
 
-  @ApiProperty({ enum: PLAN_INTERVALS })
-  interval!: SubscriptionPlan['interval'];
+  @ApiProperty({ type: Number, nullable: true, description: 'Active students; null is unlimited' })
+  studentLimit!: number | null;
+
+  @ApiProperty({ enum: PLAN_FEATURES, isArray: true })
+  features!: readonly PlanFeature[];
 }
 
 export class SubscriptionDto {
   @ApiProperty({ enum: SUBSCRIPTION_STATUSES })
   status!: SubscriptionStatus;
 
-  @ApiProperty({ type: String, nullable: true, description: 'Null until the first subscription' })
-  plan!: string | null;
+  @ApiProperty({ enum: PLAN_IDS, nullable: true, description: 'Null until subscribing' })
+  plan!: PlanId | null;
 
   @ApiProperty({ type: String, format: 'date-time' })
   trialEndsAt!: Date;
@@ -32,6 +36,19 @@ export class SubscriptionDto {
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
   currentPeriodEnd!: Date | null;
 
+  @ApiProperty({ description: 'Canceled, and valid until `currentPeriodEnd`' })
+  cancelAtPeriodEnd!: boolean;
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: 'Active students allowed now; null is unlimited',
+  })
+  studentLimit!: number | null;
+
+  @ApiProperty({ enum: PLAN_FEATURES, isArray: true, description: 'What may be used now' })
+  features!: readonly PlanFeature[];
+
   @ApiProperty({ description: 'False while there is no provider that can take the payment' })
   checkoutAvailable!: boolean;
 
@@ -40,7 +57,7 @@ export class SubscriptionDto {
 }
 
 export class CreateCheckoutDto {
-  @ApiProperty({ example: 'mensal' })
+  @ApiProperty({ example: 'profissional' })
   @IsString()
   @IsNotEmpty()
   planId!: string;

@@ -26,32 +26,3 @@ test('Deve gerar a mensalidade e marcá-la como paga por fora', async ({ page })
   await page.getByRole('tab', { name: 'Pagas' }).click();
   await expect(page.getByRole('list', { name: 'Pagas' })).toContainText('450,00');
 });
-
-test('Deve marcar a cobrança como paga quando o gateway avisa', async ({ page }) => {
-  const email = await signUp(page, 'gateway');
-  await send(page.request, '/teacher/payments/account', { taxId: '52998224725' });
-  const student = await send(page.request, '/teacher/students', {
-    name: 'Rafael Souza',
-    email: `pagador-${email}`,
-    taxId: '11144477735',
-  });
-  const charge = await send(page.request, '/teacher/charges', {
-    studentId: student.id,
-    amountCents: 12000,
-    dueOn: DateTime.now().setZone(ZONE).plus({ days: 3 }).toISODate(),
-    description: 'Aula avulsa',
-    collectionMode: 'platform',
-  });
-  // The test gateway offers no link to wait for. A payment that gets there before the worker
-  // created the charge is applied once it has.
-  const pay = `/api/v1/dev/fake-gateway/charges/fake_ch_${charge.id}/pay`;
-  expect((await page.request.post(pay)).status()).toBe(204);
-  await expect(async () => {
-    const paid = await send(page.request, '/teacher/charges?status=paid');
-    expect(paid.charges.map((item: { id: string }) => item.id)).toContain(charge.id);
-  }).toPass({ timeout: 45_000 });
-
-  await page.goto('/app/cobrancas');
-  await page.getByRole('tab', { name: 'Pagas' }).click();
-  await expect(page.getByRole('list', { name: 'Pagas' })).toContainText('Aula avulsa');
-});

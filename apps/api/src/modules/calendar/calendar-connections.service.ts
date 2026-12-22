@@ -56,6 +56,13 @@ export class CalendarConnectionsService {
     });
   }
 
+  /** Asks for every upcoming lesson to be synced again, if a calendar is connected. */
+  async resyncIfConnected(teacherId: string, tx: EntityManager): Promise<void> {
+    const connections = new TenantRepository(tx.getRepository(CalendarConnection));
+    const [connection] = await connections.find(teacherId);
+    if (connection?.status === 'active') await this.requestFullSync(teacherId, tx);
+  }
+
   async setMeetLinks(teacherId: string, createMeetLinks: boolean): Promise<CalendarDto> {
     const connection = await this.findOrFail(teacherId);
     const isTurningOn = createMeetLinks && !connection.createMeetLinks;

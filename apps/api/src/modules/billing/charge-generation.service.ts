@@ -28,8 +28,9 @@ export class ChargeGenerationService {
 
   /** Returns how many charges were created for the contract as of the instant. */
   async generate(contract: ContractSummary, at: Date): Promise<number> {
-    if (contract.priceCents === 0) return 0;
     const { teacherId, studentId, type } = contract;
+    if (contract.priceCents === 0) return 0;
+    if (!(await this.teachers.hasFeature(teacherId, 'charges'))) return 0;
     const timezone = await this.teachers.getTimezone(teacherId);
     const { name: studentName } = await this.students.getForTeacher(teacherId, studentId);
     const billing = { contract, timezone, today: localDateOf(at, timezone), studentName };

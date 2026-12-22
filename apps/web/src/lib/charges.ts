@@ -19,7 +19,7 @@ export const CHARGE_STATUS: Record<ChargeStatus, { label: string; icon: LucideIc
 
 // Why a platform charge has no payment link, and what the teacher can do about it.
 export const GATEWAY_ERROR_MESSAGES: Record<NonNullable<Charge['gatewayError']>, string> = {
-  PAYMENT_ACCOUNT_MISSING: 'ative os pagamentos em Configurações.',
+  PAYMENT_ACCOUNT_MISSING: 'o recebimento pela plataforma está desativado.',
   PAYER_EMAIL_MISSING: 'cadastre o e-mail do aluno.',
   PAYER_TAX_ID_MISSING: 'cadastre o CPF do aluno.',
   GATEWAY_UNAVAILABLE: 'o processador de pagamentos não respondeu.',

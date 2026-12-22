@@ -11,7 +11,7 @@ const SECTIONS = [
   },
   {
     title: 'Para que usamos',
-    body: 'Para organizar as aulas entre professor e aluno, enviar avisos por e-mail e processar pagamentos. Não vendemos dados.',
+    body: 'Para organizar as aulas entre professor e aluno, enviar avisos por e-mail, registrar cobranças e cobrar a assinatura do professor. Não vendemos dados.',
   },
   {
     title: 'Seus direitos',

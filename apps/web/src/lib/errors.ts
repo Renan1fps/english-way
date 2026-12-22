@@ -52,6 +52,13 @@ const MESSAGES: Record<string, string> = {
   SUBSCRIPTION_REQUIRED:
     'Sua assinatura está cancelada: dá para consultar, mas não alterar. Assine para continuar.',
   PLAN_NOT_FOUND: 'Este plano não está mais disponível. Atualize a página.',
+  PLAN_FEATURE_REQUIRED: 'Seu plano não inclui este recurso. Mude de plano em Assinatura.',
+  STUDENT_LIMIT_REACHED:
+    'Seu plano chegou ao limite de alunos ativos. Mude de plano em Assinatura para adicionar mais.',
+  SUBSCRIPTION_ACTIVE: 'Você já assina este plano. Atualize a página.',
+  NO_ACTIVE_SUBSCRIPTION: 'Não há assinatura ativa para cancelar. Atualize a página.',
+  PAYMENT_PROVIDER_UNAVAILABLE:
+    'O pagamento não respondeu. Nada foi cobrado; tente de novo em instantes.',
   CHARGE_ALREADY_PAID: 'Esta cobrança já foi paga. Atualize a página.',
   CHARGE_CANCELED: 'Esta cobrança foi cancelada. Atualize a página.',
   FILE_TYPE_NOT_ALLOWED: 'Este tipo de arquivo não é aceito.',

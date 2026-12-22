@@ -1,6 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { Env, SubscriptionPlan } from './env.schema';
+import type { Env } from './env.schema';
+
+export type AbacatePaySettings = {
+  apiKey: string;
+  webhookSecret: string;
+  methods: Env['ABACATEPAY_METHODS'];
+  productIds: Record<'inicio' | 'profissional' | 'sem_limite', string>;
+};
 
 export type GoogleCredentials = { clientId: string; clientSecret: string; redirectUri: string };
 
@@ -97,8 +104,20 @@ export class AppConfig {
     return this.get('TRIAL_DAYS');
   }
 
-  get subscriptionPlans(): SubscriptionPlan[] {
-    return this.get('SUBSCRIPTION_PLANS');
+  /** Null while the subscriptions are billed by the fake provider. */
+  get abacatepay(): AbacatePaySettings | null {
+    if (this.get('SUBSCRIPTION_BILLING_PROVIDER') !== 'abacatepay') return null;
+    // The environment schema refused to boot without them.
+    return {
+      apiKey: this.get('ABACATEPAY_API_KEY')!,
+      webhookSecret: this.get('ABACATEPAY_WEBHOOK_SECRET')!,
+      methods: this.get('ABACATEPAY_METHODS'),
+      productIds: {
+        inicio: this.get('ABACATEPAY_PRODUCT_INICIO')!,
+        profissional: this.get('ABACATEPAY_PRODUCT_PROFISSIONAL')!,
+        sem_limite: this.get('ABACATEPAY_PRODUCT_SEM_LIMITE')!,
+      },
+    };
   }
 
   get subscriptionGraceDays(): number {

@@ -5,8 +5,8 @@ import { apiResult } from '@/test/api';
 import { renderWithQuery } from '@/test/render';
 import { ImportStudents } from './import-students';
 
-const mocks = vi.hoisted(() => ({ POST: vi.fn() }));
-vi.mock('@/lib/api/client', () => ({ api: { POST: mocks.POST } }));
+const mocks = vi.hoisted(() => ({ GET: vi.fn(), POST: vi.fn() }));
+vi.mock('@/lib/api/client', () => ({ api: { GET: mocks.GET, POST: mocks.POST } }));
 
 const RESULT = {
   created: 1,
@@ -61,5 +61,13 @@ describe('Importação de planilha', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Falta a coluna "nome"');
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  test('Deve trocar o formulário pelo aviso quando o plano não inclui importação', async () => {
+    mocks.GET.mockResolvedValue(apiResult({ status: 'active', features: [] }));
+    renderWithQuery(<ImportStudents />);
+
+    expect(await screen.findByRole('note')).toHaveTextContent('não inclui a importação');
+    expect(screen.queryByLabelText('Planilha em CSV')).not.toBeInTheDocument();
   });
 });

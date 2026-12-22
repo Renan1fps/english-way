@@ -12,13 +12,19 @@ const PLANS = [
     name: 'Início',
     price: 'R$ 29,90',
     audience: 'Para quem está começando',
-    features: ['Agenda e registro de aula', 'Área do aluno', 'Regras de cancelamento'],
+    features: [
+      'Até 5 alunos',
+      'Agenda e registro de aula',
+      'Área do aluno',
+      'Regras de cancelamento',
+    ],
   },
   {
     name: 'Profissional',
     price: 'R$ 49,90',
     audience: 'Para quem já tem a agenda cheia',
     features: [
+      'Até 30 alunos',
       'Tudo do Início',
       'Cobranças e vencimentos',
       'Google Agenda',
@@ -31,7 +37,7 @@ const PLANS = [
     name: 'Sem limite',
     price: 'R$ 89,90',
     audience: 'Para quem não quer contar alunos',
-    features: ['Tudo do Profissional', 'Alunos ilimitados'],
+    features: ['Alunos ilimitados', 'Tudo do Profissional'],
   },
 ];
 

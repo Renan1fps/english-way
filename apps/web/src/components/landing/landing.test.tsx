@@ -80,14 +80,26 @@ describe('Página inicial', () => {
     expect(plan).toHaveTextContent(`${price}/mês`);
   });
 
-  test('Não deve prometer remarcação pelo aluno, limite de alunos nem pagamento que não existe', () => {
+  test.each([
+    ['Início', 'Até 5 alunos'],
+    ['Profissional', 'Até 30 alunos'],
+    ['Sem limite', 'Alunos ilimitados'],
+  ])('Deve publicar o limite de alunos do plano %s', (name, limit) => {
+    render(<Landing />);
+
+    const plan = screen.getByRole('heading', { name }).closest('article');
+
+    expect(plan).toHaveTextContent(limit);
+  });
+
+  test('Não deve prometer remarcação pelo aluno nem pagamento que não existe', () => {
     const { container } = render(<Landing />);
     const text = container.textContent;
     const student = screen.getByRole('figure', { name: /área do aluno/ });
 
     expect(student).toHaveTextContent('Cancelar aula');
     expect(student).not.toHaveTextContent('Remarcar');
-    expect(text).not.toMatch(/Até \d+ alunos|cartão|quando você oferecer|Suporte prioritário/);
+    expect(text).not.toMatch(/cartão|quando você oferecer|Suporte prioritário/);
     expect(screen.queryByRole('button', { name: 'Pagar' })).not.toBeInTheDocument();
   });
 

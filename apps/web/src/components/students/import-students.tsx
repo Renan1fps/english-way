@@ -5,6 +5,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { DownloadIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { FormError, SubmitButton } from '@/components/form/form-parts';
+import { PlanNotice } from '@/components/subscription/plan-notice';
+import { useIsOutsidePlan } from '@/components/subscription/queries';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -27,7 +29,15 @@ function uploadCsv(file: File) {
   );
 }
 
+const IMPORT_OUTSIDE_PLAN =
+  'Seu plano não inclui a importação de planilha. Cadastre os alunos um a um.';
+
 export function ImportStudents() {
+  const isOutsidePlan = useIsOutsidePlan('csv_import');
+  return isOutsidePlan ? <PlanNotice message={IMPORT_OUTSIDE_PLAN} /> : <ImportForm />;
+}
+
+function ImportForm() {
   const [file, setFile] = React.useState<File>();
   const queryClient = useQueryClient();
   const upload = useMutation({
