@@ -208,6 +208,10 @@ one: the bottom navigation, menus, dialogs and toasts (`0 8px 30px rgb(0 0 0 / 0
 for large landing panels and dialogs, `control` for inputs. Avatars are circles with
 initials.
 
+The screens drawn on the landing page follow the preview at their own small scale: 6px checkboxes,
+8px chart bars, a phone frame with 52px corners, and the next lesson's time at 2.5rem (2rem below
+360px).
+
 ## Components
 
 - **Buttons:** blue pill for the main action, outlined pill for the others. One primary
@@ -219,7 +223,8 @@ initials.
 - **Bottom navigation:** floating white pill with icon and label. The active item sits on
   a `blue-pale` pill, in `blue-hover`.
 - **Rule sentence (signature):** also used in the policy setup, where each pill opens its
-  options. The sentence always reads as correct Portuguese with any value chosen.
+  options. On the landing page it is set from 1.5rem to 2.75rem (500), its own size between
+  title and heading. The sentence always reads as correct Portuguese with any value chosen.
 - **Segmented tabs:** pills in one row that scrolls horizontally. The active one is blue.
 - **Lists:** rows in one card, separated by hairlines: avatar, name, one line of detail,
   and the status or value on the right.

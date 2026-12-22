@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
 // Set by the API when someone signs in.
-const SESSION_COOKIE = 'th_session';
+export const SESSION_COOKIE = 'th_session';
 const SIGN_IN_PATH = '/entrar';
 
 // Only keeps visitors without a session out of the app. It does not validate the session or the
