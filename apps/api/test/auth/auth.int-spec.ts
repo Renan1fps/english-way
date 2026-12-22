@@ -68,7 +68,8 @@ describe('POST /api/v1/auth/register', () => {
     });
     const current = await me(cookie);
     expect(current.status).toBe(200);
-    expect(current.body).toEqual({ ...response.body, teacher: null, enrollments: [] });
+    const teacher = expect.objectContaining({ displayName: 'Ana Souza' });
+    expect(current.body).toEqual({ ...response.body, teacher, enrollments: [] });
   });
 
   test('Deve marcar o cookie como HttpOnly, SameSite=Lax, Path=/ e de 30 dias', async () => {

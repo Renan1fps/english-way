@@ -13,6 +13,7 @@ test('Deve aplicar os valores padrão das variáveis opcionais', () => {
   const env = validateEnv({ ...validEnv, SENTRY_DSN: '' });
   expect(env).toMatchObject({ NODE_ENV: 'development', PORT: 3000, LOG_LEVEL: 'info' });
   expect(env.MAIL_DRIVER).toBe('console');
+  expect(env.TRIAL_DAYS).toBe(14);
   expect(env.SENTRY_DSN).toBeUndefined();
 });
 
@@ -41,6 +42,8 @@ test.each([
   ['GOOGLE_REDIRECT_URI', 'not-a-url'],
   ['LOG_LEVEL', 'loud'],
   ['MAIL_DRIVER', 'smtp'],
+  ['TRIAL_DAYS', '0'],
+  ['TRIAL_DAYS', 'two weeks'],
 ])('Não deve aceitar %s com o valor inválido "%s"', (name, value) => {
   expect(() => validateEnv({ ...validEnv, [name]: value })).toThrow(name);
 });

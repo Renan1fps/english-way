@@ -57,6 +57,10 @@ export class AppConfig {
     return Buffer.from(this.get('ENCRYPTION_KEY'), 'base64');
   }
 
+  get trialDays(): number {
+    return this.get('TRIAL_DAYS');
+  }
+
   get logLevel(): Env['LOG_LEVEL'] {
     return this.get('LOG_LEVEL');
   }

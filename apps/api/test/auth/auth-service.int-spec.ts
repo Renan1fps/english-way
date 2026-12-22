@@ -1,4 +1,5 @@
 import { AuthService } from '../../src/modules/auth';
+import { createStudent } from '../factories/student.factory';
 import { createUser } from '../factories/user.factory';
 import { createAuthApp } from './auth-app';
 import type { AuthApp } from './auth-app';
@@ -37,7 +38,7 @@ describe('Tokens de uso único', () => {
   });
 
   test('Deve aceitar um convite que ainda não tem usuário', async () => {
-    const studentId = '0b8f8a52-1f0e-4c6e-9d6a-2f6f9a1d7c11';
+    const { id: studentId } = await createStudent(context.dataSource);
     const token = await auth.issueToken('invite', { studentId, ttl: TTL });
     expect(await auth.consumeToken('invite', token)).toEqual({ userId: null, studentId });
   });

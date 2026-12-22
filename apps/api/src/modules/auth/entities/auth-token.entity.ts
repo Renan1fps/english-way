@@ -20,7 +20,8 @@ export class AuthToken extends BaseEntity {
   @Column({ type: 'text' })
   tokenHash!: string;
 
-  // The foreign key arrives with the students table (task_06/07).
+  // By name: the students entity belongs to the students module.
+  @ForeignKey('Student', { name: 'auth_tokens_student_id_fkey', onDelete: 'CASCADE' })
   @Column({ type: 'uuid', nullable: true })
   studentId!: string | null;
 

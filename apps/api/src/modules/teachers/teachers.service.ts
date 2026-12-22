@@ -1,0 +1,64 @@
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { EntityManager, Repository } from 'typeorm';
+import { Clock } from '../../common/clock';
+import { AppConfig } from '../../common/config';
+import { ProblemException } from '../../common/errors';
+import type { TeacherProfileDto } from './dto/teacher-profile.dto';
+import type { UpdateTeacherProfileDto } from './dto/update-teacher-profile.dto';
+import { Teacher } from './entities/teacher.entity';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export type NewTeacher = { userId: string; displayName: string };
+
+function toProfile(teacher: Teacher): TeacherProfileDto {
+  const { id, displayName, phone, timezone, subscriptionStatus, trialEndsAt } = teacher;
+  return { id, displayName, phone, timezone, subscriptionStatus, trialEndsAt };
+}
+
+@Injectable()
+export class TeachersService {
+  constructor(
+    @InjectRepository(Teacher) private readonly teachers: Repository<Teacher>,
+    private readonly clock: Clock,
+    private readonly config: AppConfig,
+  ) {}
+
+  /** Creates the teacher and starts the trial, inside the sign-up transaction. */
+  async createWithTrial(input: NewTeacher, manager: EntityManager): Promise<void> {
+    const trialEndsAt = new Date(this.clock.now().getTime() + this.config.trialDays * DAY_MS);
+    await manager.getRepository(Teacher).insert({ ...input, trialEndsAt });
+  }
+
+  async findByUserId(userId: string): Promise<TeacherProfileDto | null> {
+    // TypeORM drops an empty condition, which would return somebody else.
+    if (!userId) return null;
+    const teacher = await this.teachers.findOneBy({ userId });
+    return teacher && toProfile(teacher);
+  }
+
+  async getById(teacherId: string): Promise<TeacherProfileDto> {
+    const teacher = teacherId ? await this.teachers.findOneBy({ id: teacherId }) : null;
+    if (!teacher) {
+      throw new ProblemException(HttpStatus.NOT_FOUND, 'NOT_FOUND', 'Resource not found');
+    }
+    return toProfile(teacher);
+  }
+
+  async getTimezone(teacherId: string): Promise<string> {
+    const { timezone } = await this.getById(teacherId);
+    return timezone;
+  }
+
+  async updateProfile(
+    teacherId: string,
+    changes: UpdateTeacherProfileDto,
+  ): Promise<TeacherProfileDto> {
+    const sent = Object.fromEntries(
+      Object.entries(changes).filter(([, value]) => value !== undefined),
+    );
+    if (Object.keys(sent).length > 0) await this.teachers.update({ id: teacherId }, sent);
+    return this.getById(teacherId);
+  }
+}

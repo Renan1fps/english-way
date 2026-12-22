@@ -3,6 +3,7 @@ import { z } from 'zod';
 const ENCRYPTION_KEY_BYTES = 32;
 const SESSION_SECRET_MIN_LENGTH = 32;
 const DEFAULT_PORT = 3000;
+const DEFAULT_TRIAL_DAYS = 14;
 
 const postgresUrl = z.url({ protocol: /^postgres(ql)?$/ });
 const httpUrl = z.url({ protocol: /^https?$/ });
@@ -29,6 +30,7 @@ const envSchema = z.object({
   GOOGLE_CLIENT_ID: optionalText,
   GOOGLE_CLIENT_SECRET: optionalText,
   GOOGLE_REDIRECT_URI: optionalText.pipe(httpUrl.optional()),
+  TRIAL_DAYS: z.coerce.number().int().positive().default(DEFAULT_TRIAL_DAYS),
   SENTRY_DSN: optionalText,
   GIT_SHA: optionalText,
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),

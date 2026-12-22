@@ -1,0 +1,120 @@
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { CryptoService } from '../../common/crypto';
+import { isUniqueViolation } from '../../common/db';
+import { ProblemException } from '../../common/errors';
+import { TenantRepository } from '../../common/tenant';
+import { maskCpf } from './domain/cpf';
+import type { CreateStudentDto } from './dto/create-student.dto';
+import type { ListStudentsDto } from './dto/list-students.dto';
+import type { StudentDto } from './dto/student.dto';
+import type { UpdateStudentDto } from './dto/update-student.dto';
+import { Student } from './entities/student.entity';
+import type { StudentStatus } from './entities/student.entity';
+
+const EMAIL_CONSTRAINT = 'students_teacher_id_email_key';
+const LIKE_WILDCARDS = /[\\%_]/g;
+
+/** What other modules may know about a student. */
+export type StudentSummary = {
+  id: string;
+  teacherId: string;
+  userId: string | null;
+  name: string;
+  email: string | null;
+  status: StudentStatus;
+};
+
+function toSummary({ id, teacherId, userId, name, email, status }: Student): StudentSummary {
+  return { id, teacherId, userId, name, email, status };
+}
+
+@Injectable()
+export class StudentsService {
+  private readonly students: TenantRepository<Student>;
+
+  constructor(
+    @InjectRepository(Student) private readonly repository: Repository<Student>,
+    private readonly crypto: CryptoService,
+  ) {
+    this.students = new TenantRepository(repository);
+  }
+
+  async getForTeacher(teacherId: string, id: string): Promise<StudentSummary> {
+    return toSummary(await this.students.findOneOrFail(teacherId, id));
+  }
+
+  /** The user's enrollments, one per teacher. Not scoped by teacher: the user is the owner. */
+  async findByUser(userId: string): Promise<StudentSummary[]> {
+    // TypeORM drops an empty condition, which would return every student.
+    if (!userId) return [];
+    const students = await this.repository.find({
+      where: { userId },
+      order: { createdAt: 'ASC' },
+    });
+    return students.map(toSummary);
+  }
+
+  async list(teacherId: string, { status, q }: ListStudentsDto): Promise<StudentDto[]> {
+    const query = this.students.qb(teacherId, 'student').orderBy('student.name', 'ASC');
+    if (status) query.andWhere('student.status = :status', { status });
+    if (q) {
+      const term = `%${q.replace(LIKE_WILDCARDS, '\\$&')}%`;
+      query.andWhere('student.name ILIKE :term OR student.email ILIKE :term', { term });
+    }
+    const students = await query.getMany();
+    return students.map((student) => this.toDto(student));
+  }
+
+  async get(teacherId: string, id: string): Promise<StudentDto> {
+    return this.toDto(await this.students.findOneOrFail(teacherId, id));
+  }
+
+  async create(teacherId: string, input: CreateStudentDto): Promise<StudentDto> {
+    const columns = {
+      email: null,
+      phone: null,
+      taxIdEncrypted: null,
+      cefrLevel: null,
+      goals: null,
+      ...this.toColumns(input),
+    };
+    return this.toDto(await this.persist(teacherId, this.repository.create(columns)));
+  }
+
+  async update(teacherId: string, id: string, input: UpdateStudentDto): Promise<StudentDto> {
+    const student = await this.students.findOneOrFail(teacherId, id);
+    Object.assign(student, this.toColumns(input));
+    return this.toDto(await this.persist(teacherId, student));
+  }
+
+  private async persist(teacherId: string, student: Student): Promise<Student> {
+    try {
+      return await this.students.save(teacherId, student);
+    } catch (error) {
+      if (!isUniqueViolation(error, EMAIL_CONSTRAINT)) throw error;
+      throw new ProblemException(
+        HttpStatus.CONFLICT,
+        'STUDENT_EMAIL_TAKEN',
+        'Another student already has this email',
+      );
+    }
+  }
+
+  /** Only the fields that were sent, with the tax id encrypted. */
+  private toColumns<T extends UpdateStudentDto>({ taxId, ...fields }: T) {
+    const taxIdEncrypted = taxId && this.crypto.encrypt(taxId);
+    const columns = { ...fields, taxIdEncrypted: taxId === undefined ? undefined : taxIdEncrypted };
+    return Object.fromEntries(
+      Object.entries(columns).filter(([, value]) => value !== undefined),
+    ) as Partial<Student>;
+  }
+
+  private toDto(student: Student): StudentDto {
+    const { id, name, email, phone, taxIdEncrypted, cefrLevel, goals, status } = student;
+    const taxId = taxIdEncrypted && maskCpf(this.crypto.decrypt(taxIdEncrypted));
+    const { createdAt, updatedAt } = student;
+    return { id, name, email, phone, taxId, cefrLevel, goals, status, createdAt, updatedAt };
+  }
+}
