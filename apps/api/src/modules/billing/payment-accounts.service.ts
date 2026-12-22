@@ -9,6 +9,7 @@ import type { PaymentAccountDto } from './dto/payment-account.dto';
 import { TeacherPaymentAccount } from './entities/teacher-payment-account.entity';
 import { PaymentGatewayRegistry } from './gateways/payment-gateway.registry';
 import { withRetries } from './gateways/with-retries';
+import { FAKE_PROVIDER } from './payment-gateway.port';
 import type { TeacherAccountInput } from './payment-gateway.port';
 
 const ACCOUNT_CONSTRAINT = 'teacher_payment_accounts_teacher_id_gateway_key';
@@ -43,12 +44,19 @@ export class PaymentAccountsService {
   async get(teacherId: string): Promise<PaymentAccountDto> {
     const gateway = this.registry.current.name;
     const account = await this.accounts.findOneBy({ teacherId, gateway });
-    if (!account) {
+    const available = this.isAvailable();
+    // While unavailable there is nothing to open, so the answer says that instead of 404.
+    if (!account && available) {
       throw new ProblemException(HttpStatus.NOT_FOUND, 'NOT_FOUND', 'Resource not found');
     }
     const platformPaymentsEnabled =
       this.config.platformPaymentsEnabled && (await this.teachers.hasPlatformPayments(teacherId));
-    return { gateway, status: account.status, platformPaymentsEnabled, onboardingUrl: null };
+    const status = account?.status ?? null;
+    return { gateway, available, status, platformPaymentsEnabled, onboardingUrl: null };
+  }
+
+  private isAvailable(): boolean {
+    return this.config.platformPaymentsEnabled && this.registry.current.name !== FAKE_PROVIDER;
   }
 
   private async createAtGateway(input: TeacherAccountInput) {

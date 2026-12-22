@@ -41,23 +41,26 @@ export class TeachersService {
     return teacher && toProfile(teacher);
   }
 
-  async getById(teacherId: string): Promise<TeacherProfileDto> {
-    const teacher = teacherId ? await this.teachers.findOneBy({ id: teacherId }) : null;
+  /** Pass `tx` when in a transaction, so that no second connection is taken while holding locks. */
+  async getById(teacherId: string, tx?: EntityManager): Promise<TeacherProfileDto> {
+    const teachers = tx ? tx.getRepository(Teacher) : this.teachers;
+    const teacher = teacherId ? await teachers.findOneBy({ id: teacherId }) : null;
     if (!teacher) {
       throw new ProblemException(HttpStatus.NOT_FOUND, 'NOT_FOUND', 'Resource not found');
     }
     return toProfile(teacher);
   }
 
-  async getTimezone(teacherId: string): Promise<string> {
-    const { timezone } = await this.getById(teacherId);
+  async getTimezone(teacherId: string, tx?: EntityManager): Promise<string> {
+    const { timezone } = await this.getById(teacherId, tx);
     return timezone;
   }
 
   /** Whether the teacher's charges may be collected through the platform. */
-  async hasPlatformPayments(teacherId: string): Promise<boolean> {
+  async hasPlatformPayments(teacherId: string, tx?: EntityManager): Promise<boolean> {
     if (!teacherId) return false;
-    return this.teachers.existsBy({ id: teacherId, platformPaymentsEnabled: true });
+    const teachers = tx ? tx.getRepository(Teacher) : this.teachers;
+    return teachers.existsBy({ id: teacherId, platformPaymentsEnabled: true });
   }
 
   async enablePlatformPayments(teacherId: string, tx: EntityManager): Promise<void> {

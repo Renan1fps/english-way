@@ -3,11 +3,13 @@ import { DataSource, EntityManager } from 'typeorm';
 import { Clock } from '../../common/clock';
 import { AppConfig } from '../../common/config';
 import { runInTransaction } from '../../common/db';
+import { JobsService } from '../../common/jobs';
 import { TenantRepository } from '../../common/tenant';
 import { TeachersService } from '../teachers';
 import { statusAfterExpiry } from './domain/expiry';
 import { applySubscriptionEvent } from './domain/subscription-event';
 import { Subscription } from './entities/subscription.entity';
+import { CANCEL_AT_PROVIDER_JOB } from './jobs/cancel-at-provider.job';
 import type { StoredSubscriptionEvent } from './stored-event';
 
 export type ProviderEvent = StoredSubscriptionEvent & { gateway: string };
@@ -23,6 +25,7 @@ export class SubscriptionLifecycleService {
     private readonly teachers: TeachersService,
     private readonly clock: Clock,
     private readonly config: AppConfig,
+    private readonly jobs: JobsService,
   ) {}
 
   /** Moves on whoever ran out of trial or grace by `at`. Returns how many changed. */
@@ -50,7 +53,14 @@ export class SubscriptionLifecycleService {
     const row = { plan, status, currentPeriodEnd, gatewaySubscriptionId, canceledAt, lastEventAt };
     await subscriptions.upsert(teacherId, { ...row, gateway }, []);
     await this.teachers.setSubscriptionStatus(teacherId, status, tx);
+    const replaced = current?.gatewaySubscriptionId;
+    // One subscription per teacher: the one this replaces must not charge again.
+    if (replaced && replaced !== gatewaySubscriptionId) await this.cancelAtProvider(replaced, tx);
     return null;
+  }
+
+  private cancelAtProvider(gatewaySubscriptionId: string, tx: EntityManager): Promise<void> {
+    return this.jobs.enqueue(CANCEL_AT_PROVIDER_JOB, { gatewaySubscriptionId }, { tx });
   }
 
   private expireTeacher(teacherId: string, at: Date): Promise<boolean> {
@@ -70,6 +80,9 @@ export class SubscriptionLifecycleService {
       if (subscription) {
         const canceledAt = next === 'canceled' ? this.clock.now() : null;
         await tx.update(Subscription, { id: subscription.id }, { status: next, canceledAt });
+      }
+      if (next === 'canceled' && subscription?.gatewaySubscriptionId) {
+        await this.cancelAtProvider(subscription.gatewaySubscriptionId, tx);
       }
       return true;
     });

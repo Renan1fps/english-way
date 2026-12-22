@@ -8,7 +8,14 @@ const NON_DIGITS = /\D/g;
 export type Share = { text: string; whatsappUrl: string };
 
 /** Who receives the message, and the page of the student area it points to. */
-type Addressee = { studentName: string; link: string };
+type Addressee = {
+  studentName: string;
+  link: string;
+  /** The student has no account yet, so the link alone does not get them in. */
+  needsInvite?: boolean;
+};
+
+const ASK_FOR_INVITE = 'Ainda sem acesso? Me peça o link de convite.';
 
 type Moment = { startsAt: Date; timezone: string };
 
@@ -43,8 +50,13 @@ export function inviteText({ studentName, link }: Addressee): string {
   return `Olá ${studentName}! Criei seu acesso à minha área de alunos no TeacherHub: ${link}`;
 }
 
+function areaLines(label: string, { link, needsInvite }: Addressee): string[] {
+  const line = `${label}: ${link}`;
+  return needsInvite ? [line, ASK_FOR_INVITE] : [line];
+}
+
 export function lessonSummaryText(input: LessonSummaryInput): string {
-  const { studentName, link, startsAt, timezone, log } = input;
+  const { studentName, startsAt, timezone, log } = input;
   const words = log.items
     .filter((item) => item.kind === 'vocabulary')
     .slice(0, SHARED_VOCABULARY_LIMIT)
@@ -54,31 +66,33 @@ export function lessonSummaryText(input: LessonSummaryInput): string {
     log.topic && `Tema: ${log.topic}`,
     log.homework && `Tarefa: ${log.homework}`,
     words.length > 0 && `Vocabulário: ${words.join(', ')}`,
-    `Veja na sua área: ${link}`,
+    ...areaLines('Veja na sua área', input),
   ]
     .filter(Boolean)
     .join('\n');
 }
 
 export function chargeText(input: ChargeInput): string {
-  const { studentName, link, description, amountCents, dueOn } = input;
+  const { studentName, description, amountCents, dueOn } = input;
   return [
     `Olá ${studentName}! Segue a cobrança:`,
     `${description}: ${formatBrl(amountCents)}, vencimento em ${formatDate(dueOn)}.`,
-    `Veja os detalhes na sua área: ${link}`,
+    ...areaLines('Veja os detalhes na sua área', input),
   ].join('\n');
 }
 
-export function lessonReminderText({ studentName, link, startsAt, timezone }: LessonInput): string {
+export function lessonReminderText(input: LessonInput): string {
+  const { studentName, startsAt, timezone } = input;
   return [
     `Olá ${studentName}! Lembrete: nossa aula é ${formatMoment(startsAt, timezone)}.`,
-    `Veja na sua área: ${link}`,
+    ...areaLines('Veja na sua área', input),
   ].join('\n');
 }
 
-export function makeupText({ studentName, link, startsAt, timezone }: LessonInput): string {
+export function makeupText(input: LessonInput): string {
+  const { studentName, startsAt, timezone } = input;
   return [
     `Olá ${studentName}! Sua reposição está confirmada para ${formatMoment(startsAt, timezone)}.`,
-    `Veja na sua área: ${link}`,
+    ...areaLines('Veja na sua área', input),
   ].join('\n');
 }

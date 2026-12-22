@@ -31,7 +31,7 @@ export class SubscriptionWebhooksService {
       payload: toStoredEvent(event),
     };
     await this.inbox.receive(stored, (eventId, tx) =>
-      this.jobs.enqueue(PROCESS_EVENT_JOB, { eventId }, { tx }),
+      this.jobs.enqueue(PROCESS_EVENT_JOB, { eventId }, { tx, singletonKey: eventId }),
     );
   }
 

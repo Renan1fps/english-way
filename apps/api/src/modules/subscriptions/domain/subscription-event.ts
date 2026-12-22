@@ -30,6 +30,8 @@ export function applySubscriptionEvent(
 ): SubscriptionState | null {
   if (current?.lastEventAt && event.occurredAt < current.lastEventAt) return null;
   if (event.type === 'activated') return activated(event);
+  // Kept, so that the older activation still on its way is refused.
+  if (!current && event.type === 'canceled') return canceledBeforeActivation(event);
   if (current?.gatewaySubscriptionId !== event.gatewaySubscriptionId) return null;
   if (current.status === 'canceled') return null;
   const next = { ...current, lastEventAt: event.occurredAt };
@@ -38,6 +40,10 @@ export function applySubscriptionEvent(
   }
   const currentPeriodEnd = event.currentPeriodEnd ?? current.currentPeriodEnd ?? event.occurredAt;
   return { ...next, status: 'past_due', currentPeriodEnd };
+}
+
+function canceledBeforeActivation(event: SubscriptionChange): SubscriptionState {
+  return { ...activated(event), status: 'canceled', canceledAt: event.occurredAt };
 }
 
 function activated(event: SubscriptionChange): SubscriptionState {

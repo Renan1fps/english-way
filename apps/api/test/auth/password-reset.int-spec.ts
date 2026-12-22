@@ -117,6 +117,16 @@ describe('POST /api/v1/auth/password/reset', () => {
     await login(NEW_PASSWORD).expect(204);
   });
 
+  test('Não deve aceitar um link pedido antes, depois que a senha foi trocada', async () => {
+    await createUser(context.dataSource, { email: EMAIL });
+    const older = await requestToken();
+    context.mailer.sent.length = 0;
+    await reset(await requestToken()).expect(204);
+    const response = await reset(older, 'another password').expect(400);
+    expect(response.body.code).toBe('TOKEN_INVALID');
+    await login(NEW_PASSWORD).expect(204);
+  });
+
   test('Não deve aceitar o link depois de 1 hora', async () => {
     await createUser(context.dataSource, { email: EMAIL });
     const token = await requestToken();

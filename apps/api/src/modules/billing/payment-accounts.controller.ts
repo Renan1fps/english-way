@@ -44,7 +44,7 @@ export class PaymentAccountsController {
 
   @Get()
   @ApiOkResponse({ type: PaymentAccountDto })
-  @ApiNotFoundResponse({ description: 'NOT_FOUND' })
+  @ApiNotFoundResponse({ description: 'NOT_FOUND: no account yet, while payments are available' })
   get(@CurrentTeacher() { teacherId }: TeacherContext): Promise<PaymentAccountDto> {
     return this.accounts.get(teacherId);
   }

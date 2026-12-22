@@ -70,8 +70,8 @@ export class CreditsService {
       const { studentId } = contract;
       const expiresAt = packExpiresAt({
         purchasedOn,
-        expiryDays: await this.policy.getExpiryDays({ teacherId, studentId }),
-        timezone: await this.teachers.getTimezone(teacherId),
+        expiryDays: await this.policy.getExpiryDays({ teacherId, studentId }, manager),
+        timezone: await this.teachers.getTimezone(teacherId, manager),
       });
       const entry = { studentId, contractId, delta: contract.lessonsPerPack!, expiresAt };
       return toCreditEntryDto(

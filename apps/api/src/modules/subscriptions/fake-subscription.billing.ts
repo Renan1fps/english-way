@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { isUUID } from 'class-validator';
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { AppConfig } from '../../common/config';
+import { FAKE_PROVIDER } from '../billing';
 import { SUBSCRIPTION_EVENT_TYPES } from './domain/subscription-event';
 import { SubscriptionBilling } from './subscription-billing.port';
 import type { CheckoutInput, SubscriptionEvent } from './subscription-billing.port';
@@ -13,7 +14,7 @@ const RANDOM_SECRET_BYTES = 32;
 /** Stands in for the provider in development and tests. Moves no money. */
 @Injectable()
 export class FakeSubscriptionBilling extends SubscriptionBilling {
-  readonly name = 'fake';
+  readonly name = FAKE_PROVIDER;
   private readonly secret: string;
 
   constructor(private readonly config: AppConfig) {

@@ -4,7 +4,7 @@ import type { ChargeSummary } from '../billing';
 import { EmailQueue, formatBrl, formatDate } from '../notifications';
 import { StudentsService } from '../students';
 import { TeachersService } from '../teachers';
-import { PAYMENTS_PATH } from './student-area';
+import { paymentsPath } from './student-area';
 
 export type ChargeNotice = {
   template: 'charge-created' | 'charge-reminder' | 'charge-overdue';
@@ -24,7 +24,7 @@ export class ChargeEmails {
 
   async send(charge: ChargeSummary, { template, kind }: ChargeNotice): Promise<void> {
     const { id, teacherId, studentId, description, amountCents, dueOn } = charge;
-    const { name, email } = await this.students.getContact(teacherId, studentId);
+    const { name, email, userId } = await this.students.getContact(teacherId, studentId);
     if (!email) return;
     const { displayName } = await this.teachers.getById(teacherId);
     const data = {
@@ -33,7 +33,8 @@ export class ChargeEmails {
       description,
       amount: formatBrl(amountCents),
       dueOn: formatDate(dueOn),
-      link: new URL(PAYMENTS_PATH, this.config.appUrl).toString(),
+      link: new URL(paymentsPath(studentId), this.config.appUrl).toString(),
+      needsInvite: !userId,
     };
     await this.emails.enqueue(
       { to: email, template, data },

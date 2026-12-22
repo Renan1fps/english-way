@@ -15,6 +15,8 @@ import { GatewayCollection } from './gateway-collection';
 import { PaymentGatewayRegistry } from './gateways/payment-gateway.registry';
 import { withRetries } from './gateways/with-retries';
 import { CANCEL_AT_GATEWAY_JOB } from './jobs/cancel-at-gateway.job';
+import { PROCESS_EVENT_JOB } from './jobs/process-event.job';
+import { PaymentEventInbox } from './payment-event-inbox';
 import type { GatewayCharge, GatewayChargeInput } from './payment-gateway.port';
 
 const PLATFORM_FEE_CENTS = 0;
@@ -33,6 +35,7 @@ export class PlatformCollection extends GatewayCollection {
     private readonly teachers: TeachersService,
     private readonly students: StudentsService,
     private readonly jobs: JobsService,
+    private readonly inbox: PaymentEventInbox,
     private readonly config: AppConfig,
   ) {
     super();
@@ -114,7 +117,18 @@ export class PlatformCollection extends GatewayCollection {
       }
       const link = { gateway, gatewayChargeId: externalChargeId, paymentUrl, pixCopyPaste };
       await tx.save(Object.assign(charge, link, { gatewayError: null }));
+      await this.scheduleEarlyEvents({ gateway, externalChargeId }, tx);
     });
+  }
+
+  /** Webhooks that arrived before the gateway id was saved. */
+  private async scheduleEarlyEvents(
+    ref: { gateway: string; externalChargeId: string },
+    tx: EntityManager,
+  ): Promise<void> {
+    for (const eventId of await this.inbox.listUnprocessed(ref, tx)) {
+      await this.jobs.enqueue(PROCESS_EVENT_JOB, { eventId }, { tx, singletonKey: eventId });
+    }
   }
 }
 

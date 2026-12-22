@@ -1,3 +1,6 @@
+/** The stand-in until a real provider is chosen (ADR-006): it takes no money and has no pages. */
+export const FAKE_PROVIDER = 'fake';
+
 export type PaymentMethod = 'pix' | 'card';
 
 export type TeacherAccountInput = {

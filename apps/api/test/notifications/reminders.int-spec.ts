@@ -1,3 +1,4 @@
+import { Lesson } from '../../src/modules/scheduling/entities/lesson.entity';
 import { Teacher } from '../../src/modules/teachers/entities/teacher.entity';
 import { API, createCharge, generate, reset } from '../billing/billing-app';
 import type { BillingApp } from '../billing/billing-app';
@@ -50,9 +51,26 @@ describe('notifications.lesson-reminder', () => {
           name: 'Ana',
           teacherName: 'Marina Duarte',
           startsAt: 'sábado, 16/01 às 08:00',
-          link: 'http://localhost:3001/aluno/aulas',
+          link: `http://localhost:3001/aluno/${owner.studentId}/aulas`,
         },
       },
+    ]);
+  });
+
+  test('Deve lembrar de novo a aula remarcada, com o novo horário', async () => {
+    const owner = await linkedStudent();
+    const startsAt = new Date('2027-01-16T11:00:00Z');
+    const lesson = await createLesson(context.dataSource, { ...owner, startsAt });
+    await remind();
+    const moved = new Date('2027-01-17T11:00:00Z');
+    await context.dataSource.getRepository(Lesson).update(lesson.id, { startsAt: moved });
+
+    await runReminders(context, 'notifications.lesson-reminder', '2027-01-16T12:00:00Z');
+
+    const announced = mailerOf(context).sent.map((mail) => mail.data as { startsAt: string });
+    expect(announced.map((data) => data.startsAt)).toEqual([
+      'sábado, 16/01 às 08:00',
+      'domingo, 17/01 às 08:00',
     ]);
   });
 
@@ -150,14 +168,15 @@ describe('charge-created', () => {
       dueOn: '2027-01-25',
       description: 'Aula avulsa',
     };
-    return (await agent.post(`${API}/charges`).send(body).expect(201)).body.id as string;
+    const response = await agent.post(`${API}/charges`).send(body).expect(201);
+    return { id: response.body.id as string, studentId: student.id };
   }
 
   test('Deve avisar o aluno da nova cobrança, depois da criação', async () => {
     await context.dataSource
       .getRepository(Teacher)
       .update(teacher.teacherId, { displayName: 'Marina' });
-    await chargeFor('record@example.com');
+    const { studentId } = await chargeFor('record@example.com');
     expect(mailerOf(context).sent).toEqual([]);
     await drainJobs(context);
     expect(mailerOf(context).sent).toEqual([
@@ -170,14 +189,15 @@ describe('charge-created', () => {
           description: 'Aula avulsa',
           amount: 'R$\u00a0150,00',
           dueOn: '25/01/2027',
-          link: 'http://localhost:3001/aluno/pagamentos',
+          link: `http://localhost:3001/aluno/${studentId}/pagamentos`,
+          needsInvite: true,
         },
       },
     ]);
   });
 
   test('Não deve avisar uma cobrança cancelada antes do envio', async () => {
-    const id = await chargeFor('record@example.com');
+    const { id } = await chargeFor('record@example.com');
     await teacher.agent.post(`${API}/charges/${id}/cancel`).expect(200);
     await drainJobs(context);
     expect(mailerOf(context).sent).toEqual([]);

@@ -17,9 +17,8 @@ import { teacherErrorMessage } from '@/lib/errors';
 type Account = components['schemas']['PaymentAccountDto'];
 
 const ACCOUNT_KEY = ['payment-account'];
-const TEST_GATEWAY = 'fake';
 
-const STATUS_LABELS: Record<Account['status'], string> = {
+const STATUS_LABELS: Record<NonNullable<Account['status']>, string> = {
   pending: 'Cadastro em andamento',
   active: 'Ativa',
   disabled: 'Desativada',
@@ -37,30 +36,47 @@ async function fetchAccount(): Promise<Account | null> {
 
 export function PaymentAccountScreen() {
   const account = useQuery({ queryKey: ACCOUNT_KEY, queryFn: fetchAccount });
+  const isUnavailable = account.data?.available === false;
   return (
     <div className="grid grid-cols-1 gap-4">
-      <p className="max-w-[65ch] text-muted-foreground">
-        O aluno paga pelo link da cobrança. A TeacherHub não cobra comissão (0%); o processador de
-        pagamentos cobra a tarifa dele. Quem paga pela plataforma é escolhido no contrato de cada
-        aluno.
-      </p>
+      {account.data !== undefined && !isUnavailable && (
+        <p className="max-w-[65ch] text-muted-foreground">
+          O aluno paga pelo link da cobrança. A TeacherHub não cobra comissão (0%); o processador de
+          pagamentos cobra a tarifa dele. Quem paga pela plataforma é escolhido no contrato de cada
+          aluno.
+        </p>
+      )}
       {account.isError && (
         <LoadError error={account.error} onRetry={() => void account.refetch()} />
       )}
       {account.isPending && <ListSkeleton label="Carregando conta de pagamentos" />}
       {account.data === null && <CreateAccountForm />}
-      {account.data && <AccountStatus account={account.data} />}
+      {isUnavailable && <Unavailable />}
+      {account.data?.available && <AccountStatus account={account.data} />}
     </div>
   );
 }
 
+function Unavailable() {
+  return (
+    <Card className="items-start gap-2">
+      <p className="text-title">Pagamento ainda indisponível</p>
+      <p className="max-w-[65ch] text-muted-foreground">
+        Por enquanto, receba direto do aluno e marque a cobrança como paga.
+      </p>
+    </Card>
+  );
+}
+
 function AccountStatus({ account }: { account: Account }) {
-  const { gateway, status, platformPaymentsEnabled, onboardingUrl } = account;
+  const { status, platformPaymentsEnabled, onboardingUrl } = account;
   return (
     <Card className="items-start gap-3">
-      <Badge variant={status === 'disabled' ? 'destructive' : 'default'}>
-        {STATUS_LABELS[status]}
-      </Badge>
+      {status && (
+        <Badge variant={status === 'disabled' ? 'destructive' : 'default'}>
+          {STATUS_LABELS[status]}
+        </Badge>
+      )}
       <p>
         {platformPaymentsEnabled
           ? 'As cobranças pela plataforma já saem com link de pagamento.'
@@ -73,11 +89,6 @@ function AccountStatus({ account }: { account: Account }) {
             <ArrowRightIcon aria-hidden="true" />
           </a>
         </Button>
-      )}
-      {gateway === TEST_GATEWAY && (
-        <p className="text-label text-muted-foreground">
-          Ambiente de teste: nenhum dinheiro é movimentado.
-        </p>
       )}
     </Card>
   );

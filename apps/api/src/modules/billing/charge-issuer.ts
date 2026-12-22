@@ -30,7 +30,7 @@ export class ChargeIssuer {
 
   /** Null when the contract already has a charge for that period. */
   async issue(tx: EntityManager, input: NewCharge): Promise<Charge | null> {
-    const collectionMode = await this.collectionModeFor(input);
+    const collectionMode = await this.collectionModeFor(input, tx);
     const inserted = await tx
       .createQueryBuilder()
       .insert()
@@ -50,8 +50,8 @@ export class ChargeIssuer {
     return charge;
   }
 
-  private async collectionModeFor({ teacherId, collectionMode }: NewCharge) {
+  private async collectionModeFor({ teacherId, collectionMode }: NewCharge, tx: EntityManager) {
     if (collectionMode !== 'platform' || !this.config.platformPaymentsEnabled) return 'offline';
-    return (await this.teachers.hasPlatformPayments(teacherId)) ? 'platform' : 'offline';
+    return (await this.teachers.hasPlatformPayments(teacherId, tx)) ? 'platform' : 'offline';
   }
 }

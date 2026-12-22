@@ -4,6 +4,7 @@ import { BillingModule } from '../billing';
 import { TeachersModule } from '../teachers';
 import { Subscription } from './entities/subscription.entity';
 import { FakeSubscriptionBilling } from './fake-subscription.billing';
+import { CancelAtProviderJob } from './jobs/cancel-at-provider.job';
 import { ExpireTrialsJob } from './jobs/expire-trials.job';
 import { ProcessSubscriptionEventJob } from './jobs/process-event.job';
 import { SubscriptionAccessPolicy } from './subscription-access.policy';
@@ -27,6 +28,7 @@ import { SubscriptionsService } from './subscriptions.service';
     SubscriptionAccessPolicy,
     ProcessSubscriptionEventJob,
     ExpireTrialsJob,
+    CancelAtProviderJob,
   ],
   exports: [SubscriptionsService],
 })

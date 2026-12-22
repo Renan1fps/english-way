@@ -34,7 +34,10 @@ The stack differs from production in three ways, all refused when `NODE_ENV=prod
 - `E2E_TEST_ENDPOINTS=true` enables `POST /api/v1/dev/jobs/:name`, which runs a cron job now.
 - The fake gateway's `POST /api/v1/dev/fake-gateway/charges/:id/pay` plays the payer.
 
-The fake checkout and payment URLs have no web page; the tests call the API instead.
+The fake checkout and payment URLs have no web page; the tests call the API instead. While the
+provider is `fake`, the API offers no payment link, `GET /teacher/subscription` answers
+`checkoutAvailable: false` and `GET /teacher/payments/account` answers `available: false`, so the
+web shows both as not yet available. A real adapter must use another provider name.
 
 ## Alerts
 

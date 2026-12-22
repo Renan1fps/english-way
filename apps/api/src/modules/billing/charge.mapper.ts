@@ -1,5 +1,6 @@
 import type { ChargeDto, StudentChargeDto } from './dto/charge.dto';
 import type { Charge } from './entities/charge.entity';
+import { FAKE_PROVIDER } from './payment-gateway.port';
 
 /** What other modules may know about a charge. */
 export type ChargeSummary = Pick<
@@ -28,14 +29,20 @@ export function toChargeSummary(charge: Charge): ChargeSummary {
   };
 }
 
+/** How to pay, as offered to people: the stand-in gateway has nowhere to send a payer. */
+function paymentOf({ gateway, paymentUrl, pixCopyPaste }: Charge) {
+  if (gateway === FAKE_PROVIDER) return { paymentUrl: null, pixCopyPaste: null };
+  return { paymentUrl, pixCopyPaste };
+}
+
 export function toChargeDto(charge: Charge, studentName: string): ChargeDto {
   const { id, studentId, contractId, amountCents, dueOn, periodStart, periodEnd } = charge;
   const { description, status, collectionMode, kind, paidAt, paidVia } = charge;
-  const { paymentUrl, pixCopyPaste, gatewayError, createdAt } = charge;
+  const { gatewayError, createdAt } = charge;
   return {
     ...{ id, studentId, studentName, contractId, amountCents, dueOn, periodStart, periodEnd },
     ...{ description, status, collectionMode, kind, paidAt, paidVia },
-    ...{ paymentUrl, pixCopyPaste, gatewayError, createdAt },
+    ...{ ...paymentOf(charge), gatewayError, createdAt },
   };
 }
 
@@ -46,7 +53,6 @@ export function toStudentChargeDto(charge: Charge): StudentChargeDto {
   const isOpen = status === 'pending' || status === 'overdue';
   return {
     ...{ id, amountCents, dueOn, periodStart, periodEnd, description, status, kind, paidAt },
-    paymentUrl: isOpen ? charge.paymentUrl : null,
-    pixCopyPaste: isOpen ? charge.pixCopyPaste : null,
+    ...(isOpen ? paymentOf(charge) : { paymentUrl: null, pixCopyPaste: null }),
   };
 }

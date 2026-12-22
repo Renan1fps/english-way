@@ -70,6 +70,10 @@ export class CancellationsService {
       await lockForTransaction(manager, lessonsLockKey(teacherId));
       const lesson = await this.findLesson(manager, request);
       if (lesson.status !== 'scheduled') throw lessonErrors.notCancelable();
+      // A lesson that began is the teacher's to judge: the student cannot take it off the bill.
+      if (canceledBy === 'student' && lesson.startsAt <= terms.now) {
+        throw lessonErrors.notCancelable();
+      }
       return this.apply(manager, { lesson, canceledBy, terms }, request.reason ?? null);
     });
   }

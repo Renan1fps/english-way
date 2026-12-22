@@ -1,7 +1,9 @@
+import { Student } from '../../src/modules/students/entities/student.entity';
 import { API, createCharge, reset, signUpTeacher } from '../billing/billing-app';
 import type { BillingApp } from '../billing/billing-app';
 import { createLesson } from '../factories/lesson.factory';
 import { createStudent } from '../factories/student.factory';
+import { createUser } from '../factories/user.factory';
 import { createNotificationsApp } from './notifications-app';
 
 let context: BillingApp;
@@ -52,7 +54,8 @@ test('Deve compartilhar o resumo da aula sem nada do que é privado', async () =
       'Tema: Past simple',
       'Tarefa: Exercise 3',
       'Vocabulário: shared-word',
-      'Veja na sua área: http://localhost:3001/aluno/aulas',
+      `Veja na sua área: http://localhost:3001/aluno/${owner.studentId}/aulas`,
+      'Ainda sem acesso? Me peça o link de convite.',
     ].join('\n'),
   );
   expect(body.whatsappUrl).toBe(
@@ -64,11 +67,21 @@ test('Deve compartilhar a cobrança, o lembrete e a reposição', async () => {
   const charge = await createCharge(context, owner);
   const lesson = await createLesson(context.dataSource, { ...owner, isMakeup: true });
   const charged = await share(`charge/${charge.id}`).expect(200);
-  expect(charged.body.text).toContain('http://localhost:3001/aluno/pagamentos');
+  const payments = `http://localhost:3001/aluno/${owner.studentId}/pagamentos`;
+  expect(charged.body.text).toContain(payments);
   const reminder = await share(`reminder/${lesson.id}`).expect(200);
   expect(reminder.body.text).toContain('nossa aula é segunda-feira, 18/01 às 10:00');
   const makeup = await share(`makeup/${lesson.id}`).expect(200);
   expect(makeup.body.text).toContain('reposição está confirmada');
+});
+
+test('Não deve pedir o convite a quem já tem conta', async () => {
+  const user = await createUser(context.dataSource);
+  await context.dataSource.getRepository(Student).update(owner.studentId, { userId: user.id });
+  const lesson = await createLesson(context.dataSource, owner);
+  const { body } = await share(`reminder/${lesson.id}`).expect(200);
+  expect(body.text).toContain(`/aluno/${owner.studentId}/aulas`);
+  expect(body.text).not.toContain('convite');
 });
 
 test('Não deve compartilhar o resumo de uma aula sem registro', async () => {

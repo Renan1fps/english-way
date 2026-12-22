@@ -1,6 +1,6 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { IsNull, Repository } from 'typeorm';
+import { EntityManager, IsNull, Repository } from 'typeorm';
 import { ProblemException } from '../../common/errors';
 import { TenantRepository } from '../../common/tenant';
 import { StudentsService } from '../students';
@@ -47,13 +47,17 @@ export class PoliciesService {
   }
 
   /** What applies to the student: the teacher's default with the student's override on top. */
-  async getEffective(teacherId: string, studentId: string): Promise<Policy> {
-    return (await this.getForStudent({ teacherId, studentId })).effective;
+  async getEffective(teacherId: string, studentId: string, tx?: EntityManager): Promise<Policy> {
+    return (await this.getForStudent({ teacherId, studentId }, tx)).effective;
   }
 
-  async getForStudent({ teacherId, studentId }: StudentRef): Promise<StudentPolicyDto> {
-    await this.students.getForTeacher(teacherId, studentId);
-    const records = await this.policies.find(teacherId, {
+  async getForStudent(
+    { teacherId, studentId }: StudentRef,
+    tx?: EntityManager,
+  ): Promise<StudentPolicyDto> {
+    await this.students.getForTeacher(teacherId, studentId, tx);
+    const policies = tx ? new TenantRepository(tx.getRepository(PolicyRecord)) : this.policies;
+    const records = await policies.find(teacherId, {
       where: [{ studentId: IsNull() }, { studentId }],
     });
     const defaults = this.toDefaults(records.find((record) => record.studentId === null));

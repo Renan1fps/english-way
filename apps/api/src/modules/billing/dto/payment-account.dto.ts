@@ -16,8 +16,18 @@ export class PaymentAccountDto {
   @ApiProperty({ example: 'fake' })
   gateway!: string;
 
-  @ApiProperty({ enum: PAYMENT_ACCOUNT_STATUSES })
-  status!: PaymentAccountStatus;
+  @ApiProperty({
+    description: 'False while payments through the platform cannot be offered to anyone',
+  })
+  available!: boolean;
+
+  @ApiProperty({
+    type: String,
+    enum: PAYMENT_ACCOUNT_STATUSES,
+    nullable: true,
+    description: 'Null when there is no account, which only happens while unavailable',
+  })
+  status!: PaymentAccountStatus | null;
 
   @ApiProperty({ description: 'Whether new platform charges get a payment link' })
   platformPaymentsEnabled!: boolean;

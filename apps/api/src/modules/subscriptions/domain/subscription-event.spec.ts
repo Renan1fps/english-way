@@ -54,6 +54,12 @@ test('Deve cancelar a assinatura', () => {
   expect(next).toMatchObject({ status: 'canceled', canceledAt: FEB, currentPeriodEnd: FEB });
 });
 
+test('Deve guardar o cancelamento que chega antes da ativação', () => {
+  const next = applySubscriptionEvent(null, event({ type: 'canceled' }));
+  expect(next).toMatchObject({ status: 'canceled', canceledAt: FEB, lastEventAt: FEB });
+  expect(applySubscriptionEvent(next, event({ occurredAt: JAN }))).toBeNull();
+});
+
 test.each([
   ['um evento atrasado', active, event({ occurredAt: new Date('2027-01-01T00:00:00Z') })],
   ['uma falha sem assinatura', null, event({ type: 'payment_failed' })],

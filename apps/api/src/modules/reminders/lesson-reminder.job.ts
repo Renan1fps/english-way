@@ -9,7 +9,7 @@ import { LessonsService } from '../scheduling';
 import type { LessonSummary } from '../scheduling';
 import { StudentsService } from '../students';
 import { TeachersService } from '../teachers';
-import { LESSONS_PATH } from './student-area';
+import { lessonsPath } from './student-area';
 
 declare module '../../common/jobs' {
   interface JobPayloads {
@@ -55,11 +55,12 @@ export class LessonReminderJob {
       name,
       teacherName: displayName,
       startsAt: formatMoment(startsAt, timezone),
-      link: new URL(LESSONS_PATH, this.config.appUrl).toString(),
+      link: new URL(lessonsPath(studentId), this.config.appUrl).toString(),
     };
     await this.emails.enqueue(
       { to: user.email, template: 'lesson-reminder', data },
-      { idempotencyKey: `lesson-reminder:${id}` },
+      // A moved lesson is announced again, with its new time.
+      { idempotencyKey: `lesson-reminder:${id}:${startsAt.toISOString()}` },
     );
   }
 }

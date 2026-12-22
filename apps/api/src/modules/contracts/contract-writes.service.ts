@@ -82,7 +82,7 @@ export class ContractWritesService {
       if (contract.status !== 'active') throw contractErrors.notActive();
       const sent = sentFields(changes);
       const hadSlots = contract.slots !== null;
-      const endsOn = await this.resolveEnd(teacherId, contract, sent);
+      const endsOn = await this.resolveEnd(contract, sent, manager);
       Object.assign(contract, sent, { endsOn });
       if (sent.slots !== undefined) contract.slots = sent.slots?.length ? sent.slots : null;
       assertTerms(contract, sent.endsOn !== undefined);
@@ -103,13 +103,14 @@ export class ContractWritesService {
 
   /** Ending a contract closes it today, unless a date was sent or it had already ended. */
   private async resolveEnd(
-    teacherId: string,
     contract: Contract,
     { endsOn, status }: { endsOn?: string | null; status?: ContractStatus },
+    manager: EntityManager,
   ): Promise<string | null> {
     const chosen = endsOn === undefined ? contract.endsOn : endsOn;
     if (status === undefined || status === 'active' || endsOn) return chosen;
-    const today = localDateOf(this.clock.now(), await this.teachers.getTimezone(teacherId));
+    const timezone = await this.teachers.getTimezone(contract.teacherId, manager);
+    const today = localDateOf(this.clock.now(), timezone);
     return chosen !== null && chosen < today ? chosen : today;
   }
 

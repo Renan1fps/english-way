@@ -18,7 +18,8 @@ describe('Conta de pagamentos', () => {
   test('Deve criar a conta e mostrar o link para concluir o cadastro', async () => {
     mocks.GET.mockResolvedValue(apiResult({ code: 'NOT_FOUND' }, 404));
     const account = {
-      gateway: 'fake',
+      gateway: 'provider',
+      available: true,
       status: 'pending',
       platformPaymentsEnabled: false,
       onboardingUrl: 'https://provider.example/onboarding',
@@ -33,10 +34,26 @@ describe('Conta de pagamentos', () => {
       'href',
       account.onboardingUrl,
     );
-    expect(screen.getByText(/nenhum dinheiro é movimentado/)).toBeInTheDocument();
     expect(mocks.POST).toHaveBeenCalledWith('/teacher/payments/account', {
       body: { taxId: '529.982.247-25' },
     });
+  });
+
+  test('Não deve pedir o CPF enquanto os pagamentos estão indisponíveis', async () => {
+    mocks.GET.mockResolvedValue(
+      apiResult({
+        gateway: 'fake',
+        available: false,
+        status: null,
+        platformPaymentsEnabled: false,
+        onboardingUrl: null,
+      }),
+    );
+    renderWithQuery(<PaymentAccountScreen />);
+
+    expect(await screen.findByText('Pagamento ainda indisponível')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Seu CPF')).not.toBeInTheDocument();
+    expect(screen.queryByText(/paga pelo link/)).not.toBeInTheDocument();
   });
 });
 

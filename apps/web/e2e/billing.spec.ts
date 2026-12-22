@@ -42,13 +42,8 @@ test('Deve marcar a cobrança como paga quando o gateway avisa', async ({ page }
     description: 'Aula avulsa',
     collectionMode: 'platform',
   });
-  // The worker creates the charge at the gateway. Paying before that is lost, and a second
-  // payment of the same charge is ignored as a redelivery.
-  await expect(async () => {
-    const open = await send(page.request, '/teacher/charges?status=pending');
-    const links = open.charges.map((item: { paymentUrl: string | null }) => item.paymentUrl);
-    expect(links).toContainEqual(expect.stringContaining(charge.id));
-  }).toPass({ timeout: 45_000 });
+  // The test gateway offers no link to wait for. A payment that gets there before the worker
+  // created the charge is applied once it has.
   const pay = `/api/v1/dev/fake-gateway/charges/fake_ch_${charge.id}/pay`;
   expect((await page.request.post(pay)).status()).toBe(204);
   await expect(async () => {

@@ -32,6 +32,9 @@ export class SubscriptionDto {
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
   currentPeriodEnd!: Date | null;
 
+  @ApiProperty({ description: 'False while there is no provider that can take the payment' })
+  checkoutAvailable!: boolean;
+
   @ApiProperty({ type: [SubscriptionPlanDto] })
   plans!: SubscriptionPlanDto[];
 }

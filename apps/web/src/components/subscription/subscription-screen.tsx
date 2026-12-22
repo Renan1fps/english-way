@@ -41,7 +41,7 @@ export function SubscriptionScreen({ timeZone }: { timeZone: string }) {
       {subscription.data && (
         <>
           <Status subscription={subscription.data} timeZone={timeZone} />
-          {subscription.data.status !== 'active' && <Plans plans={subscription.data.plans} />}
+          {subscription.data.status !== 'active' && <Plans subscription={subscription.data} />}
         </>
       )}
     </div>
@@ -51,12 +51,17 @@ export function SubscriptionScreen({ timeZone }: { timeZone: string }) {
 type StatusProps = { subscription: Subscription; timeZone: string };
 
 function statusDetail({ subscription, timeZone }: StatusProps): string | null {
-  const { status, daysLeftInTrial, trialEndsAt, currentPeriodEnd } = subscription;
+  const { status, daysLeftInTrial, trialEndsAt, currentPeriodEnd, checkoutAvailable } =
+    subscription;
   if (status === 'trialing') {
     const days = daysLeftInTrial === 1 ? 'Falta 1 dia' : `Faltam ${daysLeftInTrial} dias`;
     return `${days} de teste, até ${formatDate(trialEndsAt, timeZone)}.`;
   }
-  if (status === 'canceled') return 'Assine um plano para voltar a fazer alterações.';
+  if (status === 'canceled') {
+    return checkoutAvailable
+      ? 'Assine um plano para voltar a fazer alterações.'
+      : 'Sua conta está somente para leitura.';
+  }
   return currentPeriodEnd ? `Período até ${formatDate(currentPeriodEnd, timeZone)}.` : null;
 }
 
@@ -73,7 +78,8 @@ function Status(props: StatusProps) {
   );
 }
 
-function Plans({ plans }: { plans: Plan[] }) {
+function Plans({ subscription }: { subscription: Subscription }) {
+  const { plans, checkoutAvailable } = subscription;
   const checkout = useMutation({
     mutationFn: (planId: string) =>
       unwrap(api.POST('/teacher/subscription/checkout', { body: { planId } })),
@@ -96,9 +102,21 @@ function Plans({ plans }: { plans: Plan[] }) {
               {formatBRL(priceCents)} {INTERVAL_LABELS[interval]}
             </span>
           </p>
-          <Button disabled={checkout.isPending} onClick={() => checkout.mutate(id)}>
-            Assinar plano
-            <ArrowRightIcon aria-hidden="true" />
+          {/* Unavailable, the label is the message: it keeps a readable contrast. */}
+          <Button
+            variant={checkoutAvailable ? 'default' : 'outline'}
+            className={checkoutAvailable ? undefined : 'text-muted-foreground disabled:opacity-100'}
+            disabled={!checkoutAvailable || checkout.isPending}
+            onClick={() => checkout.mutate(id)}
+          >
+            {checkoutAvailable ? (
+              <>
+                Assinar plano
+                <ArrowRightIcon aria-hidden="true" />
+              </>
+            ) : (
+              'Pagamento ainda indisponível'
+            )}
           </Button>
         </Card>
       ))}

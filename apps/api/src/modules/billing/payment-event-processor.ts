@@ -29,10 +29,21 @@ export class PaymentEventProcessor {
     const payload = event.payload as PaymentEventPayload;
     const gatewayChargeId = payload.externalChargeId;
     const charge = await this.charges.findOneBy({ gateway, gatewayChargeId });
-    if (charge) await this.apply(event, charge);
-    else this.logger.warn({ eventId, gateway }, 'Payment event for an unknown charge');
-    const error = charge ? null : UNKNOWN_CHARGE;
-    await this.events.update({ id: eventId }, { processedAt: this.clock.now(), error });
+    if (!charge) await this.postpone(event);
+    else {
+      await this.apply(event, charge);
+      await this.events.update({ id: eventId }, { processedAt: this.clock.now(), error: null });
+    }
+  }
+
+  /**
+   * The provider may report a charge before its id was saved here. The event stays unprocessed
+   * and the job fails, so that it retries; saving the id and a redelivery schedule it again.
+   */
+  private async postpone({ id: eventId, gateway }: PaymentEvent): Promise<never> {
+    await this.events.update({ id: eventId }, { error: UNKNOWN_CHARGE });
+    this.logger.warn({ eventId, gateway }, 'Payment event for an unknown charge');
+    throw new Error(UNKNOWN_CHARGE);
   }
 
   private async apply({ gateway, ...event }: PaymentEvent, charge: Charge): Promise<void> {

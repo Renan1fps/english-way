@@ -5,6 +5,7 @@ import { Clock } from '../../common/clock';
 import { AppConfig } from '../../common/config';
 import { ProblemException } from '../../common/errors';
 import { TenantRepository } from '../../common/tenant';
+import { FAKE_PROVIDER } from '../billing';
 import { TeachersService } from '../teachers';
 import { daysLeftInTrial } from './domain/expiry';
 import type { CheckoutDto, SubscriptionDto } from './dto/subscription.dto';
@@ -36,6 +37,7 @@ export class SubscriptionsService {
       trialEndsAt,
       daysLeftInTrial: daysLeftInTrial(status, trialEndsAt, this.clock.now()),
       currentPeriodEnd: subscription?.currentPeriodEnd ?? null,
+      checkoutAvailable: this.billing.name !== FAKE_PROVIDER,
       plans: this.config.subscriptionPlans,
     };
   }
@@ -43,7 +45,8 @@ export class SubscriptionsService {
   /** Stops the billing of a teacher who is about to be deleted. */
   async cancelForDeletion(teacherId: string): Promise<void> {
     const [subscription] = await this.subscriptions.find(teacherId);
-    if (!subscription?.gatewaySubscriptionId || subscription.status === 'canceled') return;
+    // Also when canceled here: the provider may still be retrying a failed payment.
+    if (!subscription?.gatewaySubscriptionId) return;
     await this.billing.cancelSubscription(subscription.gatewaySubscriptionId);
   }
 
@@ -55,6 +58,14 @@ export class SubscriptionsService {
         HttpStatus.UNPROCESSABLE_ENTITY,
         'PLAN_NOT_FOUND',
         'There is no such plan',
+      );
+    }
+    const { subscriptionStatus } = await this.teachers.getById(teacherId);
+    if (subscriptionStatus === 'active') {
+      throw new ProblemException(
+        HttpStatus.CONFLICT,
+        'SUBSCRIPTION_ACTIVE',
+        'The subscription is already active',
       );
     }
     return this.billing.createCheckout({ teacherId, email, plan });

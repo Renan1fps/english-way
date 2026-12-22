@@ -70,9 +70,10 @@ test('Deve abrir as configurações de pagamentos, agenda e assinatura', async (
   await expect(page.getByText('Não foi possível conectar')).toBeVisible();
 
   await page.goto('/app/configuracoes/pagamentos');
-  await expect(page.getByRole('button', { name: 'Ativar pagamentos' })).toBeVisible();
+  await expect(page.getByText('Pagamento ainda indisponível')).toBeVisible();
+  await expect(page.getByLabel('Seu CPF')).toBeHidden();
 
   await page.goto('/app/assinatura');
   await expect(page.getByText(/de teste, até/)).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Assinar plano' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Pagamento ainda indisponível' })).toBeDisabled();
 });

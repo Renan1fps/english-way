@@ -46,7 +46,7 @@ export class RecurringLessonsService {
     await runInTransaction(this.dataSource, async (manager) => {
       await lockForTransaction(manager, lessonsLockKey(ref.teacherId));
       // Read under the lock, so that a run cannot apply terms older than the previous one did.
-      const target = await this.loadTarget(ref.teacherId, request);
+      const target = await this.loadTarget(ref.teacherId, request, manager);
       await this.reconcile(manager, target);
       await this.insertMissing(manager, target);
     });
@@ -55,10 +55,11 @@ export class RecurringLessonsService {
   private async loadTarget(
     teacherId: string,
     { contractId, pauseId }: LessonSyncRequest,
+    manager: EntityManager,
   ): Promise<Target> {
-    const contract = await this.contracts.getContract(teacherId, contractId);
-    const pauses = await this.contracts.getPauses(teacherId, contractId);
-    const timezone = await this.teachers.getTimezone(teacherId);
+    const contract = await this.contracts.getContract(teacherId, contractId, manager);
+    const pauses = await this.contracts.getPauses(teacherId, contractId, manager);
+    const timezone = await this.teachers.getTimezone(teacherId, manager);
     const now = this.clock.now();
     const added = pauses.find((pause) => pause.id === pauseId);
     const occurrences = expandSlots({

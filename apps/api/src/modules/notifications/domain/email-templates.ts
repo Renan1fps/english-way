@@ -14,8 +14,11 @@ const HTML_ENTITIES: Record<string, string> = {
 
 type ChargeData = MailTemplates['charge-created'];
 
-function chargeLines({ name, description, amount, dueOn }: ChargeData, opening: string): string[] {
-  return [`Olá ${name}!`, opening, `${description}: ${amount}, vencimento em ${dueOn}.`];
+function chargeLines(data: ChargeData, opening: string): string[] {
+  const { name, teacherName, description, amount, dueOn, needsInvite } = data;
+  const lines = [`Olá ${name}!`, opening, `${description}: ${amount}, vencimento em ${dueOn}.`];
+  const invite = `Para entrar na sua área de alunos, peça o link de convite a ${teacherName}.`;
+  return needsInvite ? [...lines, invite] : lines;
 }
 
 const CONTENT: { [T in MailTemplate]: (data: MailTemplates[T]) => Content } = {

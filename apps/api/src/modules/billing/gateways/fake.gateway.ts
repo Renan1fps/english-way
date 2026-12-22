@@ -9,6 +9,7 @@ import type {
   TeacherAccount,
   TeacherAccountInput,
 } from '../payment-gateway.port';
+import { FAKE_PROVIDER } from '../payment-gateway.port';
 
 export const FAKE_SIGNATURE_HEADER = 'x-fake-signature';
 
@@ -21,7 +22,7 @@ export type SignedWebhook = { headers: Record<string, string>; rawBody: Buffer }
 /** Stands in for a provider in development and tests. Moves no money. */
 @Injectable()
 export class FakePaymentGateway implements PaymentGateway {
-  readonly name = 'fake';
+  readonly name = FAKE_PROVIDER;
   private readonly secret: string;
 
   constructor(private readonly config: AppConfig) {

@@ -14,6 +14,7 @@ const TRIAL = {
   trialEndsAt: '2027-01-13T12:00:00Z',
   daysLeftInTrial: 3,
   currentPeriodEnd: null,
+  checkoutAvailable: true,
   plans: [{ id: 'mensal', priceCents: 4990, interval: 'month' }],
 };
 
@@ -39,6 +40,25 @@ describe('Assinatura', () => {
     expect(mocks.POST).toHaveBeenCalledWith('/teacher/subscription/checkout', {
       body: { planId: 'mensal' },
     });
+  });
+
+  test('Deve desativar o botão enquanto não há como receber o pagamento', async () => {
+    mocks.GET.mockResolvedValue(apiResult({ ...TRIAL, checkoutAvailable: false }));
+    open();
+
+    const button = await screen.findByRole('button', { name: 'Pagamento ainda indisponível' });
+
+    expect(button).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Assinar plano' })).not.toBeInTheDocument();
+  });
+
+  test('Não deve mandar assinar quem não tem como pagar', async () => {
+    const canceled = { ...TRIAL, status: 'canceled', checkoutAvailable: false };
+    mocks.GET.mockResolvedValue(apiResult(canceled));
+    open();
+
+    expect(await screen.findByText('Sua conta está somente para leitura.')).toBeInTheDocument();
+    expect(screen.queryByText(/Assine um plano/)).not.toBeInTheDocument();
   });
 
   test('Não deve oferecer o pagamento a quem já assina', async () => {

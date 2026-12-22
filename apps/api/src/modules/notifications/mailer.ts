@@ -8,6 +8,8 @@ type ChargeMail = {
   amount: string;
   dueOn: string;
   link: string;
+  /** The student has no account yet, so the link alone does not get them in. */
+  needsInvite?: boolean;
 };
 
 /** The data each template needs. Add a template by adding its entry here. */

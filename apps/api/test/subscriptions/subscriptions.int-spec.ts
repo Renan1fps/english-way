@@ -7,6 +7,7 @@ import { JobsService, RecordingJobsService } from '../../src/common/jobs';
 import { PaymentEvent } from '../../src/modules/billing/entities/payment-event.entity';
 import { FakePaymentGateway } from '../../src/modules/billing/gateways/fake.gateway';
 import { Subscription } from '../../src/modules/subscriptions/entities/subscription.entity';
+import { SubscriptionsService } from '../../src/modules/subscriptions';
 import { FakeSubscriptionBilling } from '../../src/modules/subscriptions/fake-subscription.billing';
 import type { SubscriptionEvent } from '../../src/modules/subscriptions/subscription-billing.port';
 import { Teacher } from '../../src/modules/teachers/entities/teacher.entity';
@@ -107,6 +108,7 @@ describe('GET /teacher/subscription', () => {
       trialEndsAt: '2027-01-29T12:00:00.000Z',
       daysLeftInTrial: 14,
       currentPeriodEnd: null,
+      checkoutAvailable: false,
       plans: [{ id: 'mensal', priceCents: 4990, interval: 'month' }],
     });
   });
@@ -140,6 +142,13 @@ describe('POST /teacher/subscription/checkout', () => {
     });
     expect(await statusOf(id)).toBe('trialing');
     expect(await subscriptionOf(id)).toBeNull();
+  });
+
+  test('Não deve abrir uma segunda assinatura para quem já assina', async () => {
+    const { id, agent } = await signInTeacher();
+    await receive(activation(id));
+    const { body } = await checkout(agent, { planId: 'mensal' }).expect(409);
+    expect(body.code).toBe('SUBSCRIPTION_ACTIVE');
   });
 
   test.each([
@@ -199,6 +208,58 @@ describe('subscriptions.expire-trials', () => {
   });
 });
 
+describe('Cancelamento no provedor', () => {
+  const cancellations = () =>
+    jobs.jobs.filter((job) => job.name === 'subscriptions.cancel-at-provider');
+
+  const failed = (teacherId: string) =>
+    activation(teacherId, {
+      externalEventId: 'evt_2',
+      type: 'payment_failed',
+      currentPeriodEnd: null,
+      occurredAt: PERIOD_END,
+    });
+
+  test('Deve cancelar a assinatura substituída quando a nova é ativada', async () => {
+    const { id } = await signInTeacher();
+    await receive(activation(id));
+    await receive(failed(id));
+    const replacement = {
+      externalEventId: 'evt_3',
+      gatewaySubscriptionId: 'sub_2',
+      occurredAt: new Date('2027-02-16T12:00:00Z'),
+    };
+    await receive(activation(id, replacement));
+    expect(cancellations().map((job) => job.data)).toEqual([{ gatewaySubscriptionId: 'sub_1' }]);
+
+    const cancel = jest.spyOn(billing, 'cancelSubscription');
+    await runJob(app, 'subscriptions.cancel-at-provider', { gatewaySubscriptionId: 'sub_1' });
+    expect(cancel).toHaveBeenCalledWith('sub_1');
+    cancel.mockRestore();
+  });
+
+  test('Deve cancelar no provedor quando a carência acaba', async () => {
+    const { id } = await signInTeacher();
+    await receive(activation(id));
+    await receive(failed(id));
+    await expireTrials('2027-02-23T03:45:00Z');
+    expect(cancellations().map((job) => job.data)).toEqual([{ gatewaySubscriptionId: 'sub_1' }]);
+  });
+
+  test('Deve cancelar no provedor ao excluir a conta, mesmo já cancelada aqui', async () => {
+    const { id } = await signInTeacher();
+    await receive(activation(id));
+    await receive(failed(id));
+    await expireTrials('2027-02-23T03:45:00Z');
+    const cancel = jest.spyOn(billing, 'cancelSubscription');
+
+    await app.get(SubscriptionsService, { strict: false }).cancelForDeletion(id);
+
+    expect(cancel).toHaveBeenCalledWith('sub_1');
+    cancel.mockRestore();
+  });
+});
+
 describe('Acesso do professor conforme a assinatura', () => {
   test.each([
     ['trialing', undefined],
@@ -245,9 +306,9 @@ describe('POST /webhooks/subscriptions/:gateway', () => {
     const { id, agent } = await signInTeacher({ subscriptionStatus: 'canceled' });
     const delivery = activation(id);
     await deliver(delivery).expect(200);
+    await processEvents();
     await deliver(delivery).expect(200);
     expect(jobs.jobs.map((job) => job.name)).toEqual(['subscriptions.process-event']);
-    await processEvents();
     const applied = await subscriptionOf(id);
     clock.set('2027-01-16T12:00:00Z');
     await processEvents();
@@ -280,6 +341,17 @@ describe('POST /webhooks/subscriptions/:gateway', () => {
       activation(id, { externalEventId: 'evt_2', type: 'canceled', occurredAt: canceledAt }),
     );
     await receive(activation(id, { externalEventId: 'evt_0' }));
+    expect(await statusOf(id)).toBe('canceled');
+    expect(await subscriptionOf(id)).toMatchObject({ status: 'canceled', canceledAt });
+  });
+
+  test('Não deve reativar quando o cancelamento chega antes da ativação', async () => {
+    const { id } = await signInTeacher();
+    const canceledAt = new Date('2027-01-15T11:30:00Z');
+    await receive(
+      activation(id, { externalEventId: 'evt_2', type: 'canceled', occurredAt: canceledAt }),
+    );
+    await receive(activation(id));
     expect(await statusOf(id)).toBe('canceled');
     expect(await subscriptionOf(id)).toMatchObject({ status: 'canceled', canceledAt });
   });

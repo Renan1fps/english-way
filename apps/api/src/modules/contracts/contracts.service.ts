@@ -34,8 +34,12 @@ export class ContractsService {
     return contracts.map(toContractSummary);
   }
 
-  async getContract(teacherId: string, contractId: string): Promise<ContractSummary> {
-    return toContractSummary(await this.contracts().findOneOrFail(teacherId, contractId));
+  async getContract(
+    teacherId: string,
+    contractId: string,
+    tx?: EntityManager,
+  ): Promise<ContractSummary> {
+    return toContractSummary(await this.contracts(tx).findOneOrFail(teacherId, contractId));
   }
 
   /** Whether lessons of the contract use pack credits. False for a lesson with no contract. */
@@ -62,7 +66,8 @@ export class ContractsService {
 
   /**
    * Across all teachers, for background work only: monthly and per-lesson contracts that are
-   * active, or that ended on or after `endedSince` and may still owe a charge.
+   * active, or that ended on or after `endedSince` and may still owe a charge. A canceled
+   * per-lesson contract still owes the lessons already given; a canceled monthly one does not.
    */
   async listBillable(endedSince: string): Promise<ContractSummary[]> {
     const type = In(['monthly', 'per_lesson']);
@@ -70,6 +75,7 @@ export class ContractsService {
       where: [
         { type, status: 'active' },
         { type, status: 'ended', endsOn: MoreThanOrEqual(endedSince) },
+        { type: 'per_lesson', status: 'canceled', endsOn: MoreThanOrEqual(endedSince) },
       ],
       order: { createdAt: 'ASC' },
     });
@@ -82,9 +88,13 @@ export class ContractsService {
     return found && { id: found.id, teacherId: found.teacherId };
   }
 
-  async getPauses(teacherId: string, contractId: string): Promise<ContractPauseDto[]> {
-    await this.contracts().findOneOrFail(teacherId, contractId);
-    const pauses = new TenantRepository(this.dataSource.getRepository(ContractPause));
+  async getPauses(
+    teacherId: string,
+    contractId: string,
+    tx: EntityManager = this.dataSource.manager,
+  ): Promise<ContractPauseDto[]> {
+    await this.contracts(tx).findOneOrFail(teacherId, contractId);
+    const pauses = new TenantRepository(tx.getRepository(ContractPause));
     const found = await pauses.find(teacherId, {
       where: { contractId },
       order: { fromDate: 'ASC' },

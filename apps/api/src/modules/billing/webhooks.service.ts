@@ -25,12 +25,12 @@ export class WebhooksService {
     await this.store(gateway, verify(adapter, headers, rawBody));
   }
 
-  /** The event and its job exist together. A delivery seen before adds neither. */
+  /** The event and its job exist together. A processed event seen again adds neither. */
   private store(gateway: string, event: GatewayEvent): Promise<void> {
     const { externalEventId, externalChargeId, type } = event;
     const payload = { externalChargeId, type, occurredAt: event.occurredAt.toISOString() };
     return this.inbox.receive({ gateway, externalEventId, payload }, (eventId, tx) =>
-      this.jobs.enqueue(PROCESS_EVENT_JOB, { eventId }, { tx }),
+      this.jobs.enqueue(PROCESS_EVENT_JOB, { eventId }, { tx, singletonKey: eventId }),
     );
   }
 }

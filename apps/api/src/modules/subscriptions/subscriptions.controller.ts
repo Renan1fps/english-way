@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiConflictResponse,
   ApiCookieAuth,
   ApiCreatedResponse,
   ApiForbiddenResponse,
@@ -36,6 +37,7 @@ export class SubscriptionsController {
   @Post('checkout')
   @ApiCreatedResponse({ type: CheckoutDto })
   @ApiBadRequestResponse({ description: 'VALIDATION_FAILED' })
+  @ApiConflictResponse({ description: 'SUBSCRIPTION_ACTIVE' })
   @ApiUnprocessableEntityResponse({ description: 'PLAN_NOT_FOUND' })
   checkout(
     @CurrentTeacher() { teacherId }: TeacherContext,

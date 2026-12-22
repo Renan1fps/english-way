@@ -3916,7 +3916,7 @@
             "description": "NOT_A_TEACHER"
           },
           "404": {
-            "description": "NOT_FOUND"
+            "description": "NOT_FOUND: no account yet, while payments are available"
           }
         },
         "security": [
@@ -4234,6 +4234,9 @@
           },
           "403": {
             "description": "NOT_A_TEACHER"
+          },
+          "409": {
+            "description": "SUBSCRIPTION_ACTIVE"
           },
           "422": {
             "description": "PLAN_NOT_FOUND"
@@ -7321,13 +7324,19 @@
             "type": "string",
             "example": "fake"
           },
+          "available": {
+            "type": "boolean",
+            "description": "False while payments through the platform cannot be offered to anyone"
+          },
           "status": {
             "type": "string",
             "enum": [
               "pending",
               "active",
               "disabled"
-            ]
+            ],
+            "nullable": true,
+            "description": "Null when there is no account, which only happens while unavailable"
           },
           "platformPaymentsEnabled": {
             "type": "boolean",
@@ -7341,6 +7350,7 @@
         },
         "required": [
           "gateway",
+          "available",
           "status",
           "platformPaymentsEnabled",
           "onboardingUrl"
@@ -7419,6 +7429,10 @@
             "format": "date-time",
             "nullable": true
           },
+          "checkoutAvailable": {
+            "type": "boolean",
+            "description": "False while there is no provider that can take the payment"
+          },
           "plans": {
             "type": "array",
             "items": {
@@ -7432,6 +7446,7 @@
           "trialEndsAt",
           "daysLeftInTrial",
           "currentPeriodEnd",
+          "checkoutAvailable",
           "plans"
         ]
       },

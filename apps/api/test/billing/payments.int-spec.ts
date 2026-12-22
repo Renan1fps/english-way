@@ -8,7 +8,8 @@ import { FakePaymentGateway } from '../../src/modules/billing/gateways/fake.gate
 import type { GatewayEvent } from '../../src/modules/billing/payment-gateway.port';
 import { Student } from '../../src/modules/students/entities/student.entity';
 import { Teacher } from '../../src/modules/teachers/entities/teacher.entity';
-import { createTestApp, runJob } from '../utils';
+import { createUser } from '../factories/user.factory';
+import { createTestApp, runJob, signIn } from '../utils';
 import { API, createCharge, reset, signUpTeacher } from './billing-app';
 import type { BillingApp } from './billing-app';
 
@@ -101,6 +102,7 @@ describe('POST /teacher/payments/account', () => {
     const { body } = await connectAccount().expect(201);
     expect(body).toEqual({
       gateway: 'fake',
+      available: false,
       status: 'active',
       platformPaymentsEnabled: true,
       onboardingUrl: null,
@@ -155,10 +157,32 @@ describe('POST /teacher/payments/account', () => {
   });
 
   test('Não deve mostrar a outro professor a conta de um professor', async () => {
+    jest.replaceProperty(fake, 'name', 'provider' as 'fake');
     await connectAccount().expect(201);
     const other = await signUpTeacher(context);
     const { body } = await other.agent.get(ACCOUNT).expect(404);
     expect(body.code).toBe('NOT_FOUND');
+  });
+
+  test.each([
+    ['o gateway é o de teste', true],
+    ['os pagamentos estão desligados na plataforma', false],
+  ])('Deve dizer que os pagamentos estão indisponíveis quando %s', async (_case, enabled) => {
+    jest
+      .spyOn(context.app.get(AppConfig), 'platformPaymentsEnabled', 'get')
+      .mockReturnValue(enabled);
+    if (!enabled) jest.replaceProperty(fake, 'name', 'provider' as 'fake');
+
+    const { body } = await teacher.agent.get(ACCOUNT).expect(200);
+
+    expect(body).toMatchObject({ available: false, status: null, platformPaymentsEnabled: false });
+  });
+
+  test('Deve oferecer a conta quando há um provedor de verdade', async () => {
+    jest.replaceProperty(fake, 'name', 'provider' as 'fake');
+    await connectAccount().expect(201);
+    const { body } = await teacher.agent.get(ACCOUNT).expect(200);
+    expect(body).toMatchObject({ available: true, status: 'active' });
   });
 });
 
@@ -269,6 +293,23 @@ describe('charges.create-at-gateway', () => {
   });
 });
 
+describe('Links do gateway de teste', () => {
+  test('Não deve oferecer ao professor nem ao aluno um link que não existe', async () => {
+    const charge = await issuedCharge();
+    const user = await createUser(context.dataSource);
+    await repository(Student).update({ id: teacher.studentId }, { userId: user.id });
+    const student = await signIn(context.app, user.email);
+
+    const own = await teacher.agent.get(`${API}/charges`).expect(200);
+    const url = `/api/v1/student/enrollments/${teacher.studentId}/charges`;
+    const seen = await student.get(url).expect(200);
+
+    const hidden = { id: charge.id, paymentUrl: null, pixCopyPaste: null };
+    expect(own.body.charges).toEqual([expect.objectContaining(hidden)]);
+    expect(seen.body).toEqual([expect.objectContaining(hidden)]);
+  });
+});
+
 describe('Cobrança quitada fora da plataforma', () => {
   test('Deve cancelar a cobrança no gateway', async () => {
     const charge = await issuedCharge();
@@ -295,9 +336,9 @@ describe('POST /webhooks/payments/:gateway', () => {
     const charge = await issuedCharge();
     const paid = delivery(charge);
     await send(paid).expect(200);
+    await processEvents();
     await send(paid).expect(200);
     expect(jobsNamed('payments.process-event')).toHaveLength(1);
-    await processEvents();
     const applied = await chargeById(charge.id);
     const [event] = await events();
     context.clock.set('2027-01-16T12:00:00Z');
@@ -331,14 +372,33 @@ describe('POST /webhooks/payments/:gateway', () => {
     expect(await events()).toEqual([]);
   });
 
-  test('Deve guardar com erro o evento de uma cobrança desconhecida', async () => {
+  test('Deve manter pendente o evento de uma cobrança desconhecida, para repetir', async () => {
     const charge = await issuedCharge();
-    await send(delivery(charge, { externalChargeId: 'fake_ch_outra' })).expect(200);
-    await processEvents();
-    expect(await events()).toEqual([
-      expect.objectContaining({ error: 'UNKNOWN_CHARGE', processedAt: expect.any(Date) }),
-    ]);
+    const unknown = delivery(charge, { externalChargeId: 'fake_ch_outra' });
+    await send(unknown).expect(200);
+    await expect(processEvents()).rejects.toThrow('UNKNOWN_CHARGE');
+    await send(unknown).expect(200);
+
+    const [event] = await events();
+    expect(event).toMatchObject({ error: 'UNKNOWN_CHARGE', processedAt: null });
+    const job = { data: { eventId: event!.id }, options: { singletonKey: event!.id } };
+    expect(jobsNamed('payments.process-event')).toMatchObject([job, job]);
     expect((await chargeById(charge.id)).status).toBe('pending');
+  });
+
+  test('Deve aplicar o pagamento que chegou antes de o link ser gravado', async () => {
+    const { id } = await platformCharge();
+    const externalChargeId = `fake_ch_${id}`;
+    const early = delivery(await chargeById(id), { externalChargeId });
+    await send(early).expect(200);
+    await expect(processEvents()).rejects.toThrow('UNKNOWN_CHARGE');
+    context.jobs.jobs.length = 0;
+
+    await issue(id);
+    await processEvents();
+
+    expect(await chargeById(id)).toMatchObject({ status: 'paid', paidVia: 'platform' });
+    expect(await events()).toEqual([expect.objectContaining({ error: null })]);
   });
 
   test('Deve voltar à cobrança por fora quando o gateway cancela', async () => {

@@ -9,7 +9,7 @@ import {
 
 const LESSON = {
   studentName: 'João & Ana',
-  link: 'https://app.test/aluno/aulas',
+  link: 'https://app.test/aluno/s1/aulas',
   // 10:00 in São Paulo.
   startsAt: new Date('2027-01-18T13:00:00Z'),
   timezone: 'America/Sao_Paulo',
@@ -31,7 +31,7 @@ test('Deve montar o resumo com tema, tarefa e até 5 palavras', () => {
     Tema: Past simple
     Tarefa: Exercícios 1 a 3
     Vocabulário: one, two, three, four, five
-    Veja na sua área: https://app.test/aluno/aulas"
+    Veja na sua área: https://app.test/aluno/s1/aulas"
   `);
 });
 
@@ -39,7 +39,7 @@ test('Deve omitir do resumo o que a aula não tem', () => {
   const log = { topic: null, homework: null, items: [] };
   expect(lessonSummaryText({ ...LESSON, log })).toMatchInlineSnapshot(`
     "Olá João & Ana! Resumo da aula de segunda-feira, 18/01 às 10:00:
-    Veja na sua área: https://app.test/aluno/aulas"
+    Veja na sua área: https://app.test/aluno/s1/aulas"
   `);
 });
 
@@ -59,7 +59,7 @@ test('Não deve incluir no resumo as notas privadas nem outros campos do registr
 test('Deve mostrar a cobrança em reais e a data por extenso em números', () => {
   const text = chargeText({
     studentName: 'Ana',
-    link: 'https://app.test/aluno/pagamentos',
+    link: 'https://app.test/aluno/s1/pagamentos',
     description: 'Mensalidade de janeiro',
     amountCents: 123456,
     dueOn: '2027-01-05',
@@ -67,8 +67,16 @@ test('Deve mostrar a cobrança em reais e a data por extenso em números', () =>
   expect(text.replace(/\u00a0/g, ' ')).toMatchInlineSnapshot(`
     "Olá Ana! Segue a cobrança:
     Mensalidade de janeiro: R$ 1.234,56, vencimento em 05/01/2027.
-    Veja os detalhes na sua área: https://app.test/aluno/pagamentos"
+    Veja os detalhes na sua área: https://app.test/aluno/s1/pagamentos"
   `);
+});
+
+test.each([
+  ['o lembrete', lessonReminderText],
+  ['a reposição', makeupText],
+])('Deve pedir ao aluno sem conta que peça o convite, n%s', (_case, write) => {
+  expect(write({ ...LESSON, needsInvite: true })).toContain('Me peça o link de convite.');
+  expect(write(LESSON)).not.toContain('convite');
 });
 
 test('Deve lembrar a aula e confirmar a reposição no fuso do professor', () => {

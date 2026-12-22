@@ -31,6 +31,12 @@ test.each(MAILS.map((mail) => [mail.template, mail] as const))(
   },
 );
 
+test('Deve pedir o convite no email de cobrança a quem não tem conta', () => {
+  const data = { ...charge, needsInvite: true };
+  const { text } = renderMail({ to: 'ana@example.com', template: 'charge-created', data });
+  expect(text).toContain('peça o link de convite a Marina.');
+});
+
 test('Não deve deixar um nome virar marcação no HTML', () => {
   const data = { name: '<a href="x">Ana</a>', link: account.link };
   const { html } = renderMail({ to: 'ana@example.com', template: 'email-verify', data });

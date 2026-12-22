@@ -7,4 +7,5 @@ export type { GatewayPayment, PaymentRecord, ReminderFilter } from './charges.se
 export type { ChargeStatus } from './domain/charge-status';
 export type { ChargeKind } from './entities/charge.entity';
 export { PaymentEventInbox } from './payment-event-inbox';
+export { FAKE_PROVIDER } from './payment-gateway.port';
 export type { PaymentGateway, GatewayEvent } from './payment-gateway.port';

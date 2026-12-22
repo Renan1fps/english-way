@@ -120,6 +120,25 @@ describe('charges.generate', () => {
     ]);
   });
 
+  test('Deve cobrar as aulas já dadas de um contrato avulso cancelado no mês', async () => {
+    const { id: contractId } = await contract({
+      type: 'per_lesson',
+      priceCents: 9000,
+      billingDay: null,
+      status: 'canceled',
+      endsOn: '2027-01-10',
+    });
+    const owner = { teacherId, studentId, contractId, status: 'completed' as const };
+    await createLesson(context.dataSource, {
+      ...owner,
+      startsAt: new Date('2027-01-04T13:00:00Z'),
+    });
+    await generate(context, FIRST_OF_FEBRUARY);
+    expect(await chargesOf(context, teacherId)).toEqual([
+      expect.objectContaining({ contractId, amountCents: 9000, periodStart: '2027-01-01' }),
+    ]);
+  });
+
   test('Não deve cobrar aulas avulsas fora do dia 1', async () => {
     const { id: contractId } = await contract({ type: 'per_lesson', billingDay: null });
     const owner = { teacherId, studentId, contractId, status: 'completed' as const };

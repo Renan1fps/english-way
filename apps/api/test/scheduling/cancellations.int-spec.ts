@@ -169,6 +169,19 @@ describe('Cancelamento', () => {
     expect(await credits()).toHaveLength(1);
   });
 
+  test('Não deve deixar o aluno cancelar uma aula que já começou', async () => {
+    await world.savePolicy({ lateCancelCountsAsGiven: false });
+    const lessonId = await world.createLesson();
+    context.clock.set(MONDAY);
+
+    const response = await world.studentCancel(lessonId);
+
+    expect(response.status).toBe(409);
+    expect(response.body.code).toBe('LESSON_NOT_CANCELABLE');
+    expect((await lessonRow(lessonId)).status).toBe('scheduled');
+    await world.cancel(lessonId).expect(200);
+  });
+
   test('Não deve aceitar um motivo longo demais', async () => {
     const lessonId = await world.createLesson();
 

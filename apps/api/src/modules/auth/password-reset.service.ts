@@ -64,6 +64,7 @@ export class PasswordResetService {
     // The link arrived by email, so the mailbox is theirs.
     await this.users.markEmailVerified(userId, manager);
     await this.sessions.revokeAll(userId, manager);
+    await this.tokens.revokeAccountTokens(userId, manager);
     return userId;
   }
 

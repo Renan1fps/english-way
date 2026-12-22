@@ -2124,8 +2124,13 @@ export interface components {
         PaymentAccountDto: {
             /** @example fake */
             gateway: string;
-            /** @enum {string} */
-            status: "pending" | "active" | "disabled";
+            /** @description False while payments through the platform cannot be offered to anyone */
+            available: boolean;
+            /**
+             * @description Null when there is no account, which only happens while unavailable
+             * @enum {string|null}
+             */
+            status: "pending" | "active" | "disabled" | null;
             /** @description Whether new platform charges get a payment link */
             platformPaymentsEnabled: boolean;
             /** @description Where to finish the onboarding. Only in the answer that creates the account. */
@@ -2159,6 +2164,8 @@ export interface components {
             daysLeftInTrial: number;
             /** Format: date-time */
             currentPeriodEnd: string | null;
+            /** @description False while there is no provider that can take the payment */
+            checkoutAvailable: boolean;
             plans: components["schemas"]["SubscriptionPlanDto"][];
         };
         CreateCheckoutDto: {
@@ -5911,7 +5918,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description NOT_FOUND */
+            /** @description NOT_FOUND: no account yet, while payments are available */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -6305,6 +6312,13 @@ export interface operations {
             };
             /** @description NOT_A_TEACHER */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description SUBSCRIPTION_ACTIVE */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
