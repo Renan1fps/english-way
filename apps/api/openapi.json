@@ -2818,11 +2818,11 @@
         },
         "responses": {
           "200": {
-            "description": "Creates or overwrites the log",
+            "description": "Creates or overwrites the log; completes a scheduled lesson that has ended",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LessonLogDto"
+                  "$ref": "#/components/schemas/SavedLessonLogDto"
                 }
               }
             }
@@ -5445,6 +5445,65 @@
         },
         "required": [
           "items"
+        ]
+      },
+      "SavedLessonLogDto": {
+        "type": "object",
+        "properties": {
+          "lessonId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "topic": {
+            "type": "string",
+            "nullable": true
+          },
+          "homework": {
+            "type": "string",
+            "nullable": true
+          },
+          "homeworkShared": {
+            "type": "boolean"
+          },
+          "notesPrivate": {
+            "type": "string",
+            "nullable": true
+          },
+          "notesShared": {
+            "type": "string",
+            "nullable": true
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogItemDto"
+            }
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "warnings": {
+            "type": "array",
+            "description": "Raised when saving completes the lesson of a pack with no credit left",
+            "items": {
+              "type": "string",
+              "enum": [
+                "NO_CREDITS"
+              ]
+            }
+          }
+        },
+        "required": [
+          "lessonId",
+          "topic",
+          "homework",
+          "homeworkShared",
+          "notesPrivate",
+          "notesShared",
+          "items",
+          "updatedAt",
+          "warnings"
         ]
       },
       "LogDigestDto": {

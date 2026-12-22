@@ -1528,6 +1528,20 @@ export interface components {
             /** @description Replaces the items */
             items: components["schemas"]["SaveLogItemDto"][];
         };
+        SavedLessonLogDto: {
+            /** Format: uuid */
+            lessonId: string;
+            topic: string | null;
+            homework: string | null;
+            homeworkShared: boolean;
+            notesPrivate: string | null;
+            notesShared: string | null;
+            items: components["schemas"]["LogItemDto"][];
+            /** Format: date-time */
+            updatedAt: string;
+            /** @description Raised when saving completes the lesson of a pack with no credit left */
+            warnings: "NO_CREDITS"[];
+        };
         LogDigestDto: {
             topic: string | null;
             homework: string | null;
@@ -4498,13 +4512,13 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Creates or overwrites the log */
+            /** @description Creates or overwrites the log; completes a scheduled lesson that has ended */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LessonLogDto"];
+                    "application/json": components["schemas"]["SavedLessonLogDto"];
                 };
             };
             /** @description VALIDATION_FAILED */

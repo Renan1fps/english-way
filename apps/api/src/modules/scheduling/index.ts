@@ -22,6 +22,7 @@ export { LessonHistoryService } from './lesson-history.service';
 export type { LessonRecord } from './lesson-history.service';
 export type { LessonSummary } from './lesson.mapper';
 export { LessonsService } from './lessons.service';
+export { MakeupsService } from './makeups.service';
 export type {
   AttendanceResult,
   AttendanceWarning,

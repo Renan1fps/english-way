@@ -42,6 +42,6 @@ import { StudentSchedulingController } from './student-scheduling.controller';
     RecurringLessonsService,
     GenerateRecurringJob,
   ],
-  exports: [LessonsService, LessonHistoryService, LessonHooks],
+  exports: [LessonsService, LessonHistoryService, LessonHooks, MakeupsService],
 })
 export class SchedulingModule {}

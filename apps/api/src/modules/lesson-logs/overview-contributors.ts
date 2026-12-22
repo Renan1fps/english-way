@@ -2,8 +2,8 @@ import { Injectable } from '@nestjs/common';
 import type { StudentRef } from './student-record.service';
 
 /**
- * What modules built on top of this one add to the student's overview, without being imported
- * here: billing knows the amount due, and make-up credits belong to cancellations.
+ * Figures of the student's overview that other modules own. Billing registers the amount due
+ * itself, so that this module does not import it.
  */
 export interface OverviewContributor {
   amountDueCents?(student: StudentRef): Promise<number>;

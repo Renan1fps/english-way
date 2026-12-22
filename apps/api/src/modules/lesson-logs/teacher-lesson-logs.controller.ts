@@ -13,7 +13,7 @@ import { SESSION_COOKIE } from '../../common/auth';
 import { CurrentTeacher, TeacherGuard } from '../teachers';
 import type { TeacherContext } from '../teachers';
 import { ATTENDANCE_FORMULA } from './domain/attendance';
-import { LessonLogDto, SaveLessonLogDto } from './dto/lesson-log.dto';
+import { LessonLogDto, SavedLessonLogDto, SaveLessonLogDto } from './dto/lesson-log.dto';
 import { CursorQueryDto } from './dto/page-query.dto';
 import { StudentSummaryDto, TimelineDto } from './dto/teacher-progress.dto';
 import { LessonLogsService } from './lesson-logs.service';
@@ -43,14 +43,17 @@ export class TeacherLessonLogsController {
   }
 
   @Put('lessons/:id/log')
-  @ApiOkResponse({ type: LessonLogDto, description: 'Creates or overwrites the log' })
+  @ApiOkResponse({
+    type: SavedLessonLogDto,
+    description: 'Creates or overwrites the log; completes a scheduled lesson that has ended',
+  })
   @ApiNotFoundResponse({ description: 'NOT_FOUND' })
   @ApiConflictResponse({ description: 'LESSON_NOT_LOGGABLE' })
   save(
     @CurrentTeacher() { teacherId }: TeacherContext,
     @Param('id') id: string,
     @Body() body: SaveLessonLogDto,
-  ): Promise<LessonLogDto> {
+  ): Promise<SavedLessonLogDto> {
     return this.logs.save(teacherId, id, body);
   }
 

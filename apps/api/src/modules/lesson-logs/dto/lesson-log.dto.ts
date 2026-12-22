@@ -119,3 +119,12 @@ export class LessonLogDto {
   @ApiProperty({ type: String, format: 'date-time' })
   updatedAt!: Date;
 }
+
+export class SavedLessonLogDto extends LessonLogDto {
+  @ApiProperty({
+    enum: ['NO_CREDITS'],
+    isArray: true,
+    description: 'Raised when saving completes the lesson of a pack with no credit left',
+  })
+  warnings!: 'NO_CREDITS'[];
+}

@@ -4,12 +4,18 @@ import { Clock } from '../../common/clock';
 import { runInTransaction } from '../../common/db';
 import { TenantRepository } from '../../common/tenant';
 import { LessonHistoryService, LessonsService } from '../scheduling';
-import type { LessonRecord } from '../scheduling';
+import type { AttendanceWarning, LessonRecord } from '../scheduling';
 import { isLoggable } from './domain/loggable';
-import type { LessonLogDto, SaveLessonLogDto, SaveLogItemDto } from './dto/lesson-log.dto';
+import type {
+  LessonLogDto,
+  SavedLessonLogDto,
+  SaveLessonLogDto,
+  SaveLogItemDto,
+} from './dto/lesson-log.dto';
 import { LessonLog } from './entities/lesson-log.entity';
 import { LogItem } from './entities/log-item.entity';
 import { lessonLogErrors } from './lesson-log.errors';
+import { hasEnded } from './student-lessons.service';
 
 function toColumns(input: SaveLessonLogDto) {
   return {
@@ -53,14 +59,26 @@ export class LessonLogsService {
     return toDto(log, items);
   }
 
-  /** Creates or overwrites the lesson's log, and replaces its items as a set. */
-  save(teacherId: string, lessonId: string, input: SaveLessonLogDto): Promise<LessonLogDto> {
+  /**
+   * Creates or overwrites the lesson's log, and replaces its items as a set. A scheduled lesson
+   * that has ended is completed in the same transaction.
+   */
+  save(teacherId: string, lessonId: string, input: SaveLessonLogDto): Promise<SavedLessonLogDto> {
     return runInTransaction(this.dataSource, async (manager) => {
       const lesson = await this.history.claim(teacherId, lessonId, manager);
       if (!isLoggable(lesson, this.clock.now())) throw lessonLogErrors.notLoggable();
       const log = await this.saveLog(manager, lesson, input);
-      return toDto(log, await this.replaceItems(manager, log, input.items));
+      const items = await this.replaceItems(manager, log, input.items);
+      return { ...toDto(log, items), warnings: await this.completeIfGiven(lesson, manager) };
     });
+  }
+
+  private async completeIfGiven(
+    lesson: LessonRecord,
+    manager: EntityManager,
+  ): Promise<AttendanceWarning[]> {
+    if (lesson.status !== 'scheduled' || !hasEnded(lesson, this.clock.now())) return [];
+    return (await this.lessons.complete(lesson.teacherId, lesson.id, manager)).warnings;
   }
 
   private async saveLog(

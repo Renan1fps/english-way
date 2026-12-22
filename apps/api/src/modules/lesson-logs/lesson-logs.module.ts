@@ -7,6 +7,7 @@ import { TeachersModule } from '../teachers';
 import { LessonLog } from './entities/lesson-log.entity';
 import { LogItem } from './entities/log-item.entity';
 import { LessonLogsService } from './lesson-logs.service';
+import { MakeupsOverview } from './makeups-overview';
 import { OverviewContributors } from './overview-contributors';
 import { StudentLessonLogsController } from './student-lesson-logs.controller';
 import { StudentLessonsService } from './student-lessons.service';
@@ -31,6 +32,7 @@ import { TeacherProgressService } from './teacher-progress.service';
     StudentLessonsService,
     StudentProgressService,
     OverviewContributors,
+    MakeupsOverview,
   ],
   exports: [LessonLogsService, OverviewContributors],
 })

@@ -1,9 +1,11 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ContractsModule } from '../contracts';
+import { LessonLogsModule } from '../lesson-logs';
 import { SchedulingModule } from '../scheduling';
 import { StudentsModule } from '../students';
 import { TeachersModule } from '../teachers';
+import { BillingOverview } from './billing-overview';
 import { ChargeGenerationService } from './charge-generation.service';
 import { ChargeHooks } from './charge-hooks';
 import { ChargeIssuer } from './charge-issuer';
@@ -27,10 +29,12 @@ import { StudentChargesController } from './student-charges.controller';
     SchedulingModule,
     StudentsModule,
     TeachersModule,
+    LessonLogsModule,
   ],
   controllers: [ChargesController, StudentChargesController],
   providers: [
     ChargesService,
+    BillingOverview,
     ChargeViewsService,
     ChargeWritesService,
     ChargeGenerationService,
