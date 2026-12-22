@@ -41,19 +41,39 @@ export class TokensService {
     return token;
   }
 
+  /** What a token stands for while it can still be used, without spending it. */
+  async find(
+    kind: AuthTokenKind,
+    rawToken: string,
+    manager?: EntityManager,
+  ): Promise<ConsumedToken | null> {
+    const where = { kind, tokenHash: hashToken(rawToken), ...this.unspent() };
+    const token = await this.repository(manager).findOneBy(where);
+    return token && { userId: token.userId, studentId: token.studentId };
+  }
+
+  /** Spends the student's outstanding invite links. */
+  async revokeInvites(studentId: string, manager: EntityManager): Promise<void> {
+    // TypeORM drops an empty condition, which would spend everyone's invites.
+    if (!studentId) throw new Error('revokeInvites requires a studentId');
+    await this.repository(manager).update(
+      { studentId, kind: 'invite', usedAt: IsNull() },
+      { usedAt: this.clock.now() },
+    );
+  }
+
   /** Marks the token used. One statement, so two concurrent calls cannot both succeed. */
   async consume(
     kind: AuthTokenKind,
     rawToken: string,
     manager?: EntityManager,
   ): Promise<ConsumedToken> {
-    const now = this.clock.now();
     const tokenHash = hashToken(rawToken);
     const result = await this.repository(manager)
       .createQueryBuilder()
       .update()
-      .set({ usedAt: now })
-      .where({ kind, tokenHash, usedAt: IsNull(), expiresAt: MoreThan(now) })
+      .set({ usedAt: this.clock.now() })
+      .where({ kind, tokenHash, ...this.unspent() })
       .returning(['userId', 'studentId'])
       .execute();
     const [row] = result.raw as { user_id: string | null; student_id: string | null }[];
@@ -71,6 +91,10 @@ export class TokensService {
       { userId, kind: In(ACCOUNT_TOKEN_KINDS), usedAt: IsNull() },
       { usedAt: this.clock.now() },
     );
+  }
+
+  private unspent() {
+    return { usedAt: IsNull(), expiresAt: MoreThan(this.clock.now()) };
   }
 
   private repository(manager?: EntityManager): Repository<AuthToken> {

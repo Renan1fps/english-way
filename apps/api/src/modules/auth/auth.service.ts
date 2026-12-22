@@ -46,6 +46,10 @@ export class AuthService {
     return this.users.findById(id);
   }
 
+  findUserByEmail(email: string, manager?: EntityManager): Promise<UserSummary | null> {
+    return this.users.findByEmail(email, manager);
+  }
+
   createSessionFor(userId: string, response: Response): Promise<void> {
     return this.sessions.start(userId, response);
   }
@@ -64,6 +68,18 @@ export class AuthService {
     manager?: EntityManager,
   ): Promise<ConsumedToken> {
     return this.tokens.consume(kind, rawToken, manager);
+  }
+
+  findToken(
+    kind: AuthTokenKind,
+    rawToken: string,
+    manager?: EntityManager,
+  ): Promise<ConsumedToken | null> {
+    return this.tokens.find(kind, rawToken, manager);
+  }
+
+  revokeInvites(studentId: string, manager: EntityManager): Promise<void> {
+    return this.tokens.revokeInvites(studentId, manager);
   }
 
   revokeAllSessions(userId: string, manager?: EntityManager): Promise<void> {

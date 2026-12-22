@@ -12,11 +12,9 @@ import {
 import { normalizePhone } from '../../../common/phone';
 import { IsNormalizable, normalizeWith, trim, trimToNull } from '../../../common/validation';
 import { normalizeCpf } from '../domain/cpf';
+import { GOALS_MAX_LENGTH, NAME_MAX_LENGTH } from '../domain/student-limits';
 import { CEFR_LEVELS, STUDENT_STATUSES } from '../entities/student.entity';
 import type { CefrLevel, StudentStatus } from '../entities/student.entity';
-
-const NAME_MAX_LENGTH = 120;
-const GOALS_MAX_LENGTH = 2000;
 
 export class CreateStudentDto {
   @ApiProperty({ maxLength: NAME_MAX_LENGTH })

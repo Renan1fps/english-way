@@ -7,8 +7,10 @@ import { createTestApp } from '../utils';
 const PUBLIC_ROUTES = [
   'GET /api/v1/auth/google',
   'GET /api/v1/auth/google/callback',
+  'GET /api/v1/auth/invites/:token',
   'GET /api/v1/health',
   'POST /api/v1/auth/email/verify',
+  'POST /api/v1/auth/invites/:token/accept',
   'POST /api/v1/auth/login',
   'POST /api/v1/auth/password/forgot',
   'POST /api/v1/auth/password/reset',

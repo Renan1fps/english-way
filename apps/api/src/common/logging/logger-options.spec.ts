@@ -1,7 +1,10 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { mock } from 'jest-mock-extended';
 import pino from 'pino';
-import { assignRequestId, REDACT_PATHS } from './logger-options';
+import pinoHttp from 'pino-http';
+import request from 'supertest';
+import { createServer } from 'node:http';
+import { assignRequestId, buildLoggerOptions, REDACT_PATHS } from './logger-options';
 
 function assign(header?: string) {
   const request = { headers: header ? { 'x-request-id': header } : {} } as IncomingMessage;
@@ -41,4 +44,21 @@ test.each([
   const line = logLine(payload);
   expect(line).toContain('[REDACTED]');
   expect(line).not.toContain('top-secret');
+});
+
+test('Não deve registrar o token do convite nas linhas de requisição', async () => {
+  const lines: string[] = [];
+  const options = buildLoggerOptions({ logLevel: 'info' }).pinoHttp as object;
+  const logger = pinoHttp(options, { write: (line: string) => lines.push(line) });
+  const server = createServer((incoming, response) => {
+    logger(incoming, response);
+    response.setHeader('location', 'https://app.test/convite/s3cr3t');
+    response.end();
+  });
+  await request(server)
+    .get('/api/v1/auth/invites/s3cr3t?invite=s3cr3t')
+    .set('referer', 'https://app.test/convite/s3cr3t');
+  expect(lines.join('')).toContain('/auth/invites/[REDACTED]');
+  expect(lines.join('')).toContain('"method":"GET"');
+  expect(lines.join('')).not.toContain('s3cr3t');
 });

@@ -1,14 +1,11 @@
 import type { EntityManager } from 'typeorm';
 import { AuthHooks } from '../../src/modules/auth';
 import { GoogleIdentityClient } from '../../src/modules/auth/google/google-identity.client';
-import type {
-  AuthorizationRequest,
-  CodeExchange,
-  GoogleIdentity,
-} from '../../src/modules/auth/google/google-identity.client';
+import type { GoogleIdentity } from '../../src/modules/auth/google/google-identity.client';
 import { createUser, FACTORY_PASSWORD } from '../factories/user.factory';
 import { createAuthApp, linkToken, sessionCookieOf } from './auth-app';
 import type { AuthApp } from './auth-app';
+import { FakeGoogle } from './fake-google';
 
 const APP_URL = 'http://localhost:3001';
 const MINUTE_MS = 60 * 1000;
@@ -20,23 +17,7 @@ const identity: GoogleIdentity = {
   emailVerified: true,
 };
 
-class FakeGoogle extends GoogleIdentityClient {
-  identity: GoogleIdentity = identity;
-  authorization?: AuthorizationRequest;
-  readonly exchanges: CodeExchange[] = [];
-
-  authorizationUrl(request: AuthorizationRequest): string {
-    this.authorization = request;
-    return `https://accounts.google.test/auth?state=${request.state}`;
-  }
-
-  async exchange(exchange: CodeExchange): Promise<GoogleIdentity> {
-    this.exchanges.push(exchange);
-    return this.identity;
-  }
-}
-
-const google = new FakeGoogle();
+const google = new FakeGoogle(identity);
 const registered = jest.fn<Promise<void>, [unknown, EntityManager]>();
 const accepted = jest.fn<Promise<void>, [string, string, EntityManager]>();
 

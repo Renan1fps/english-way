@@ -1,10 +1,12 @@
 import { Check, Column, Entity, ForeignKey, Index } from 'typeorm';
 import { BaseEntity } from '../../../common/db';
+import { CEFR_LEVELS } from '../domain/cefr';
+import type { CefrLevel } from '../domain/cefr';
 
-export const CEFR_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const;
+export { CEFR_LEVELS };
+export type { CefrLevel };
 export const STUDENT_STATUSES = ['active', 'paused', 'archived'] as const;
 
-export type CefrLevel = (typeof CEFR_LEVELS)[number];
 export type StudentStatus = (typeof STUDENT_STATUSES)[number];
 
 @Entity('students')

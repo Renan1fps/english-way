@@ -514,6 +514,64 @@
         ]
       }
     },
+    "/teacher/students/import": {
+      "post": {
+        "operationId": "ImportController_import",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "CSV up to 1 MB"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "CSV_FILE_REQUIRED, CSV_INVALID_TYPE, CSV_INVALID, CSV_MISSING_NAME_COLUMN or CSV_TOO_MANY_ROWS"
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          },
+          "403": {
+            "description": "NOT_A_TEACHER"
+          },
+          "413": {
+            "description": "PAYLOAD_TOO_LARGE"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "teacher"
+        ]
+      }
+    },
     "/teacher/students": {
       "get": {
         "operationId": "StudentsController_list",
@@ -819,6 +877,166 @@
         ],
         "tags": [
           "teacher"
+        ]
+      }
+    },
+    "/teacher/students/{id}/invite": {
+      "post": {
+        "operationId": "InvitesController_create",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Replaces earlier unused invites",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InviteDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          },
+          "403": {
+            "description": "NOT_A_TEACHER"
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          },
+          "409": {
+            "description": "STUDENT_ALREADY_LINKED"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "teacher"
+        ]
+      }
+    },
+    "/auth/invites/{token}": {
+      "get": {
+        "operationId": "InviteAcceptanceController_preview",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitePreviewDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "INVITE_INVALID"
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/invites/{token}/accept": {
+      "post": {
+        "operationId": "InviteAcceptanceController_accept",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptInviteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Linked. Without a session, creates the account and sets the cookie."
+          },
+          "400": {
+            "description": "VALIDATION_FAILED"
+          },
+          "404": {
+            "description": "INVITE_INVALID"
+          },
+          "409": {
+            "description": "ACCOUNT_EXISTS_LOGIN_REQUIRED, ALREADY_ENROLLED or STUDENT_ALREADY_LINKED"
+          },
+          "422": {
+            "description": "INVITE_EMAIL_REQUIRED"
+          },
+          "429": {
+            "description": "RATE_LIMITED"
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/student/enrollments": {
+      "get": {
+        "operationId": "EnrollmentsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "One per teacher, oldest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EnrollmentDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "student"
         ]
       }
     },
@@ -1256,6 +1474,64 @@
           }
         }
       },
+      "ImportRowDto": {
+        "type": "object",
+        "properties": {
+          "row": {
+            "type": "number",
+            "description": "Spreadsheet row; the header is row 1"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "created",
+              "skipped",
+              "failed"
+            ]
+          },
+          "studentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "errors": {
+            "description": "In Portuguese",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "row",
+          "status"
+        ]
+      },
+      "ImportResultDto": {
+        "type": "object",
+        "properties": {
+          "created": {
+            "type": "number"
+          },
+          "skipped": {
+            "type": "number"
+          },
+          "failed": {
+            "type": "number"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportRowDto"
+            }
+          }
+        },
+        "required": [
+          "created",
+          "skipped",
+          "failed",
+          "rows"
+        ]
+      },
       "StudentDto": {
         "type": "object",
         "properties": {
@@ -1492,6 +1768,118 @@
           "cefrLevel",
           "assessedOn",
           "note"
+        ]
+      },
+      "InviteDto": {
+        "type": "object",
+        "properties": {
+          "inviteUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "`${APP_URL}/convite/<token>`"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "whatsappText": {
+            "type": "string"
+          },
+          "whatsappUrl": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "inviteUrl",
+          "expiresAt",
+          "whatsappText",
+          "whatsappUrl"
+        ]
+      },
+      "InvitePreviewDto": {
+        "type": "object",
+        "properties": {
+          "teacherName": {
+            "type": "string"
+          },
+          "studentName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "nullable": true
+          },
+          "hasAccount": {
+            "type": "boolean",
+            "description": "A user with the student email already exists"
+          }
+        },
+        "required": [
+          "teacherName",
+          "studentName",
+          "email",
+          "hasAccount"
+        ]
+      },
+      "AcceptInviteDto": {
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "format": "password",
+            "description": "Required when the request creates the account"
+          },
+          "name": {
+            "type": "object",
+            "maxLength": 120,
+            "description": "Name of the new account. Defaults to the student name."
+          }
+        }
+      },
+      "EnrollmentDto": {
+        "type": "object",
+        "properties": {
+          "studentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "teacherId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "teacherName": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "paused",
+              "archived"
+            ]
+          },
+          "cefrLevel": {
+            "type": "string",
+            "enum": [
+              "A1",
+              "A2",
+              "B1",
+              "B2",
+              "C1",
+              "C2"
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "studentId",
+          "teacherId",
+          "teacherName",
+          "status",
+          "cefrLevel"
         ]
       },
       "DefaultPolicyDto": {

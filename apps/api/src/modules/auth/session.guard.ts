@@ -1,8 +1,8 @@
 import { CanActivate, ExecutionContext, HttpStatus, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Request, Response } from 'express';
-import { IS_PUBLIC_KEY, SESSION_COOKIE } from '../../common/auth';
-import type { AuthenticatedRequest } from '../../common/auth';
+import { IS_PUBLIC_KEY, READS_SESSION_KEY, SESSION_COOKIE } from '../../common/auth';
+import type { AuthenticatedRequest, AuthUser } from '../../common/auth';
 import { ProblemException } from '../../common/errors';
 import { SessionsService } from './sessions.service';
 
@@ -15,19 +15,25 @@ export class SessionGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const targets = [context.getHandler(), context.getClass()];
-    if (this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, targets)) return true;
+    const isPublic = this.marked(IS_PUBLIC_KEY, context);
+    if (isPublic && !this.marked(READS_SESSION_KEY, context)) return true;
     const http = context.switchToHttp();
     const request = http.getRequest<Request & AuthenticatedRequest>();
-    const token: unknown = request.cookies?.[SESSION_COOKIE];
-    const user =
-      typeof token === 'string'
-        ? await this.sessions.authenticate(token, http.getResponse<Response>())
-        : null;
-    if (!user) {
+    const user = await this.authenticate(request, http.getResponse<Response>());
+    if (user) request.user = user;
+    else if (!isPublic) {
       throw new ProblemException(HttpStatus.UNAUTHORIZED, 'UNAUTHENTICATED', 'Sign in first');
     }
-    request.user = user;
     return true;
+  }
+
+  private marked(key: string, context: ExecutionContext): boolean {
+    const targets = [context.getHandler(), context.getClass()];
+    return Boolean(this.reflector.getAllAndOverride<boolean>(key, targets));
+  }
+
+  private async authenticate(request: Request, response: Response): Promise<AuthUser | null> {
+    const token: unknown = request.cookies?.[SESSION_COOKIE];
+    return typeof token === 'string' ? this.sessions.authenticate(token, response) : null;
   }
 }

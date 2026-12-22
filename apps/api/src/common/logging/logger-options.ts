@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Params } from 'nestjs-pino';
 import type { AppConfig } from '../config';
+import { maskInviteTokensDeep, maskRequest } from './mask-invite-tokens';
 
 export const REQUEST_ID_HEADER = 'x-request-id';
 
@@ -38,6 +39,7 @@ export function buildLoggerOptions(config: Pick<AppConfig, 'logLevel'>): Params 
       quietReqLogger: true,
       customAttributeKeys: { reqId: 'requestId' },
       redact: { paths: REDACT_PATHS, censor: '[REDACTED]' },
+      serializers: { req: maskRequest, res: maskInviteTokensDeep },
     },
   };
 }

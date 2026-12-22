@@ -48,6 +48,15 @@ export const RegisterRateLimit = (): MethodDecorator =>
     }),
   );
 
+/** Invite acceptance: 10 a minute per visitor. */
+export const InviteRateLimit = (): MethodDecorator =>
+  rateLimit(
+    Throttle({
+      primary: { limit: 10, ttl: MINUTE_MS, getTracker: byVisitor },
+      ceiling: { limit: 60, ttl: MINUTE_MS, getTracker: byPeer },
+    }),
+  );
+
 /** For routes that send an email on request: 3 an hour per address, counted per route. */
 export const EmailRateLimit = (): MethodDecorator =>
   rateLimit(
