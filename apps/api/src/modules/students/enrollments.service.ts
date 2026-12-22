@@ -39,7 +39,8 @@ export class EnrollmentsService {
   }
 
   private async toDto({ id, teacherId, status, cefrLevel }: Student): Promise<EnrollmentDto> {
-    const { displayName } = await this.teachers.getById(teacherId);
-    return { studentId: id, teacherId, teacherName: displayName, status, cefrLevel };
+    const { displayName, timezone } = await this.teachers.getById(teacherId);
+    const teacher = { teacherId, teacherName: displayName, teacherTimezone: timezone };
+    return { studentId: id, ...teacher, status, cefrLevel };
   }
 }

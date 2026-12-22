@@ -6,7 +6,7 @@ export type Teacher = {
   trialEndsAt: string;
 };
 
-export type Enrollment = { studentId: string; teacherName: string };
+export type Enrollment = { studentId: string; teacherName: string; teacherTimezone: string };
 
 // The OpenAPI document leaves these two parts of /auth/me untyped: other API modules fill them.
 export type Me = {
@@ -19,7 +19,7 @@ export type Me = {
 
 export const SIGN_IN_PATH = '/entrar';
 
-export function homeFor({ teacher, enrollments }: Me): string {
+export function homeFor({ teacher }: Me): string {
   if (teacher) return '/app';
-  return enrollments.length > 1 ? '/aluno/escolher' : '/aluno';
+  return '/aluno';
 }

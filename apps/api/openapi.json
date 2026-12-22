@@ -3621,7 +3621,16 @@
     "/student/enrollments/{sid}/charges": {
       "get": {
         "operationId": "StudentChargesController_list",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "sid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Latest due date first",
@@ -4257,6 +4266,11 @@
           "teacherName": {
             "type": "string"
           },
+          "teacherTimezone": {
+            "type": "string",
+            "example": "America/Sao_Paulo",
+            "description": "IANA zone the dates are shown in"
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -4282,6 +4296,7 @@
           "studentId",
           "teacherId",
           "teacherName",
+          "teacherTimezone",
           "status",
           "cefrLevel"
         ]

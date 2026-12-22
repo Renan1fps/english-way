@@ -87,6 +87,7 @@ describe('GET /api/v1/student/enrollments', () => {
         studentId: id,
         teacherId,
         teacherName: 'Marina Duarte',
+        teacherTimezone: 'America/Sao_Paulo',
         status,
         cefrLevel: null,
       })),

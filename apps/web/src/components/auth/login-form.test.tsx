@@ -50,7 +50,7 @@ describe('Formulário de entrada', () => {
   test.each([
     [{ teacher: { id: 't' }, enrollments: [] }, '/app'],
     [{ teacher: null, enrollments: [{ studentId: 'a' }] }, '/aluno'],
-    [{ teacher: null, enrollments: [{ studentId: 'a' }, { studentId: 'b' }] }, '/aluno/escolher'],
+    [{ teacher: null, enrollments: [{ studentId: 'a' }, { studentId: 'b' }] }, '/aluno'],
   ])('Deve levar cada conta para a sua área (%#)', async (me, path) => {
     mocks.POST.mockResolvedValue(apiResult(undefined, 204));
     mocks.GET.mockResolvedValue(apiResult(me));

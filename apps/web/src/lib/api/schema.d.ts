@@ -1160,6 +1160,11 @@ export interface components {
             /** Format: uuid */
             teacherId: string;
             teacherName: string;
+            /**
+             * @description IANA zone the dates are shown in
+             * @example America/Sao_Paulo
+             */
+            teacherTimezone: string;
             /** @enum {string} */
             status: "active" | "paused" | "archived";
             /** @enum {string|null} */
@@ -5267,7 +5272,9 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                sid: unknown;
+            };
             cookie?: never;
         };
         requestBody?: never;

@@ -3,6 +3,7 @@ import {
   ApiCookieAuth,
   ApiNotFoundResponse,
   ApiOkResponse,
+  ApiParam,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -14,6 +15,7 @@ import { StudentChargeDto } from './dto/charge.dto';
 
 @ApiTags('student')
 @ApiCookieAuth(SESSION_COOKIE)
+@ApiParam({ name: 'sid', format: 'uuid' })
 @ApiUnauthorizedResponse({ description: 'UNAUTHENTICATED' })
 @ApiNotFoundResponse({ description: 'NOT_FOUND' })
 @UseGuards(EnrollmentGuard)

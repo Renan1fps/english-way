@@ -157,6 +157,7 @@ describe('POST /api/v1/auth/invites/:token/accept', () => {
       studentId: student.id,
       teacherId,
       teacherName: 'Marina Duarte',
+      teacherTimezone: 'America/Sao_Paulo',
       status: 'active',
       cefrLevel: 'B1',
     };

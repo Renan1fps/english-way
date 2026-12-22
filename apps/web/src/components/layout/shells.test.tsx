@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import TeacherLayout from '@/app/(teacher)/app/layout';
-import StudentLayout from '@/app/(student)/aluno/layout';
+import StudentLayout from '@/app/(student)/aluno/[sid]/layout';
 
 const location = vi.hoisted(() => ({ pathname: '/app' }));
 vi.mock('next/navigation', () => ({
@@ -9,9 +9,13 @@ vi.mock('next/navigation', () => ({
   redirect: (path: string) => {
     throw new Error(`redirect:${path}`);
   },
+  notFound: () => {
+    throw new Error('not-found');
+  },
 }));
 const session = vi.hoisted(() => ({ getMe: vi.fn() }));
 vi.mock('@/lib/api/me', () => session);
+vi.mock('server-only', () => ({}));
 
 const teacherMe = {
   teacher: { subscriptionStatus: 'active', trialEndsAt: '2027-01-01T00:00:00Z' },
@@ -53,18 +57,34 @@ describe('Layout do professor', () => {
   });
 });
 
+const studentMe = { teacher: null, enrollments: [{ studentId: 's1' }] };
+const studentLayout = (sid: string) =>
+  StudentLayout({ children: 'conteúdo', params: Promise.resolve({ sid }) });
+
 describe('Layout do aluno', () => {
-  test('Deve ter a navegação inferior com os cinco itens do aluno', () => {
-    location.pathname = '/aluno';
-    render(<StudentLayout>conteúdo</StudentLayout>);
+  test('Deve ter a navegação inferior com os cinco itens da matrícula', async () => {
+    location.pathname = '/aluno/s1';
+    session.getMe.mockResolvedValue(studentMe);
+
+    render(await studentLayout('s1'));
+
     expect(linksIn(screen.getByRole('navigation', { name: 'Principal' }))).toEqual([
-      ['Início', '/aluno'],
-      ['Aulas', '/aluno/aulas'],
-      ['Vocabulário', '/aluno/vocabulario'],
-      ['Materiais', '/aluno/materiais'],
-      ['Pagamentos', '/aluno/pagamentos'],
+      ['Início', '/aluno/s1'],
+      ['Aulas', '/aluno/s1/aulas'],
+      ['Vocabulário', '/aluno/s1/vocabulario'],
+      ['Materiais', '/aluno/s1/materiais'],
+      ['Pagamentos', '/aluno/s1/pagamentos'],
     ]);
     expect(screen.getByRole('main')).toHaveTextContent('conteúdo');
+  });
+
+  test.each([
+    [null, 'redirect:/entrar'],
+    [studentMe, 'not-found'],
+  ])('Não deve abrir a área de uma matrícula que não é do usuário (%#)', async (me, error) => {
+    session.getMe.mockResolvedValue(me);
+
+    await expect(studentLayout('outra')).rejects.toThrow(error);
   });
 });
 

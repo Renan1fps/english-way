@@ -12,6 +12,9 @@ export class EnrollmentDto {
   @ApiProperty()
   teacherName!: string;
 
+  @ApiProperty({ example: 'America/Sao_Paulo', description: 'IANA zone the dates are shown in' })
+  teacherTimezone!: string;
+
   @ApiProperty({ enum: STUDENT_STATUSES })
   status!: StudentStatus;
 

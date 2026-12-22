@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { isActiveNavItem, STUDENT_NAV, TEACHER_NAV, type NavItem } from './nav-items';
+import { isActiveNavItem, studentNav, TEACHER_NAV, type NavItem } from './nav-items';
 
 const activeLabels = (items: NavItem[], pathname: string) =>
   items.filter((item) => isActiveNavItem(pathname, item)).map((item) => item.label);
@@ -16,11 +16,13 @@ test.each([
 });
 
 test.each([
-  ['/aluno', 'Início'],
-  ['/aluno/aulas', 'Aulas'],
-  ['/aluno/pagamentos', 'Pagamentos'],
+  ['/aluno/s1', 'Início'],
+  ['/aluno/s1/aulas', 'Aulas'],
+  ['/aluno/s1/aulas/l1', 'Aulas'],
+  ['/aluno/s1/reposicoes', 'Aulas'],
+  ['/aluno/s1/pagamentos', 'Pagamentos'],
 ])('Deve marcar em %s o item %s do aluno', (pathname, label) => {
-  expect(activeLabels(STUDENT_NAV, pathname)).toEqual([label]);
+  expect(activeLabels(studentNav('s1'), pathname)).toEqual([label]);
 });
 
 test('Não deve marcar um item só porque o endereço começa com as mesmas letras', () => {

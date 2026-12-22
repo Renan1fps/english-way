@@ -1,5 +1,13 @@
 import { describe, expect, test } from 'vitest';
-import { formatBRL, formatDate, formatDateTime } from './format';
+import {
+  addDays,
+  dayKey,
+  formatBRL,
+  formatDate,
+  formatDateTime,
+  formatMonth,
+  formatTime,
+} from './format';
 
 const NBSP = '\u00a0';
 
@@ -41,4 +49,11 @@ describe('formatDateTime', () => {
   ])('Deve mostrar data e hora no fuso %s', (timeZone, expected) => {
     expect(formatDateTime('2026-12-21T17:00:00Z', timeZone)).toMatch(expected);
   });
+});
+
+test('Deve contar o dia no fuso informado, e não em UTC', () => {
+  expect(dayKey('2027-01-15T01:00:00Z', 'America/Sao_Paulo')).toBe('2027-01-14');
+  expect(formatTime('2027-01-15T01:00:00Z', 'America/Sao_Paulo')).toBe('22:00');
+  expect(addDays('2027-01-25', 13)).toBe('2027-02-07');
+  expect(formatMonth('2027-01')).toBe('janeiro de 2027');
 });
