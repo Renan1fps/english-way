@@ -532,6 +532,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/teacher/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SchedulingController_readAvailability"];
+        put: operations["SchedulingController_replaceAvailability"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teacher/lessons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SchedulingController_list"];
+        put?: never;
+        post: operations["SchedulingController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teacher/lessons/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["SchedulingController_update"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -797,6 +845,8 @@ export interface components {
             startsOn: string;
             /** Format: date */
             endsOn?: string | null;
+            /** @description Used by new lessons */
+            defaultMeetingUrl?: string | null;
         };
         ContractPauseDto: {
             /** Format: uuid */
@@ -825,6 +875,7 @@ export interface components {
             endsOn: string | null;
             /** @enum {string} */
             status: "active" | "ended" | "canceled";
+            defaultMeetingUrl: string | null;
             /** @description Oldest first */
             pauses: components["schemas"]["ContractPauseDto"][];
             /** Format: date-time */
@@ -869,6 +920,8 @@ export interface components {
              * @enum {string}
              */
             status?: "active" | "ended" | "canceled";
+            /** @description Used by new lessons */
+            defaultMeetingUrl?: string | null;
         };
         CreatePauseDto: {
             /** Format: date */
@@ -907,7 +960,7 @@ export interface components {
             studentId?: string;
             /**
              * Format: uuid
-             * @description Requires studentId
+             * @description The material is then the lesson's student's
              */
             lessonId?: string;
             /** @description Required for files, from the upload-url response */
@@ -950,6 +1003,55 @@ export interface components {
             sizeBytes: number | null;
             /** Format: date-time */
             createdAt: string;
+        };
+        AvailabilityWindowDto: {
+            /** @description ISO weekday: 1 is Monday */
+            weekday: number;
+            /**
+             * @description Wall clock in the teacher's timezone
+             * @example 08:00
+             */
+            startTime: string;
+            /**
+             * @description 24:00 is the end of the day
+             * @example 12:00
+             */
+            endTime: string;
+        };
+        AvailabilityDto: {
+            windows: components["schemas"]["AvailabilityWindowDto"][];
+        };
+        LessonDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            studentId: string;
+            studentName: string;
+            /** Format: uuid */
+            contractId: string | null;
+            /** Format: date-time */
+            startsAt: string;
+            durationMin: number;
+            /** @enum {string} */
+            status: "scheduled" | "completed" | "canceled" | "no_show";
+            isMakeup: boolean;
+            meetingUrl: string | null;
+        };
+        CreateLessonDto: {
+            /** Format: uuid */
+            studentId: string;
+            /** Format: date-time */
+            startsAt: string;
+            durationMin: number;
+            /** Format: uuid */
+            contractId?: string | null;
+            meetingUrl?: string | null;
+        };
+        UpdateLessonDto: {
+            /** Format: date-time */
+            startsAt?: string;
+            durationMin?: number;
+            meetingUrl?: string | null;
         };
     };
     responses: never;
@@ -2613,7 +2715,7 @@ export interface operations {
                     "application/json": components["schemas"]["MaterialDto"];
                 };
             };
-            /** @description VALIDATION_FAILED, UPLOAD_NOT_FOUND, LESSON_STUDENT_REQUIRED */
+            /** @description VALIDATION_FAILED, UPLOAD_NOT_FOUND, LESSON_STUDENT_MISMATCH */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -2795,6 +2897,263 @@ export interface operations {
             };
             /** @description NOT_FOUND */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SchedulingController_readAvailability: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AvailabilityDto"];
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NOT_A_TEACHER */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SchedulingController_replaceAvailability: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AvailabilityDto"];
+            };
+        };
+        responses: {
+            /** @description Replaces every window */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AvailabilityDto"];
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NOT_A_TEACHER */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SchedulingController_list: {
+        parameters: {
+            query: {
+                /** @description First day, in the teacher's timezone */
+                from: string;
+                /** @description Last day, included */
+                to: string;
+                studentId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Oldest first, at most 62 days */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonDto"][];
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NOT_A_TEACHER */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SchedulingController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateLessonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonDto"];
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NOT_A_TEACHER */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description SLOT_UNAVAILABLE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SchedulingController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateLessonDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonDto"];
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NOT_A_TEACHER */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description LESSON_NOT_SCHEDULED, SLOT_UNAVAILABLE */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

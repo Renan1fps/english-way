@@ -35,7 +35,8 @@ export class CreditEntry extends BaseEntity {
   @Column({ type: 'text' })
   reason!: CreditReason;
 
-  /** The lessons table and this column's foreign key arrive with scheduling. */
+  // By name: the lessons entity belongs to the scheduling module.
+  @ForeignKey('Lesson', { name: 'credit_entries_lesson_id_fkey' })
   @Column({ type: 'uuid', nullable: true })
   lessonId!: string | null;
 

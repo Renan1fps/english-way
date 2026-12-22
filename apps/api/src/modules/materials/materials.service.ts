@@ -6,6 +6,7 @@ import { isUniqueViolation } from '../../common/db';
 import { ProblemException } from '../../common/errors';
 import { StorageService } from '../../common/storage';
 import { TenantRepository } from '../../common/tenant';
+import { LessonsService } from '../scheduling';
 import { StudentsService } from '../students';
 import { isAllowedFile, MAX_FILE_SIZE_BYTES } from './domain/file-rules';
 import { buildStorageKey, filenameOf, isTeacherKey } from './domain/storage-key';
@@ -34,6 +35,7 @@ export class MaterialsService {
     @InjectRepository(Material) private readonly repository: Repository<Material>,
     private readonly students: StudentsService,
     private readonly storage: StorageService,
+    private readonly lessons: LessonsService,
   ) {
     this.materials = new TenantRepository(repository);
   }
@@ -49,12 +51,8 @@ export class MaterialsService {
   }
 
   async create(teacherId: string, input: CreateMaterialDto): Promise<MaterialDto> {
-    const { kind, title, studentId = null, lessonId = null } = input;
-    // Lessons do not exist yet, so the lesson's student cannot be looked up.
-    if (lessonId && !studentId) {
-      throw badRequest('LESSON_STUDENT_REQUIRED', 'Send studentId together with lessonId');
-    }
-    if (studentId) await this.students.getForTeacher(teacherId, studentId);
+    const { kind, title, lessonId = null } = input;
+    const studentId = await this.resolveStudent(teacherId, input);
     const source = await this.resolveSource(teacherId, input);
     const material = this.repository.create({ kind, title, studentId, lessonId, ...source });
     return toMaterialDto(await this.persist(teacherId, material));
@@ -100,6 +98,20 @@ export class MaterialsService {
   private async urlOf({ kind, storageKey, url }: Material): Promise<string> {
     if (kind === 'link') return url!;
     return this.storage.presignGet(storageKey!, filenameOf(storageKey!));
+  }
+
+  /** A lesson's material belongs to the lesson's student. */
+  private async resolveStudent(
+    teacherId: string,
+    { studentId, lessonId }: CreateMaterialDto,
+  ): Promise<string | null> {
+    if (studentId) await this.students.getForTeacher(teacherId, studentId);
+    if (!lessonId) return studentId ?? null;
+    const lesson = await this.lessons.getForTeacher(teacherId, lessonId);
+    if (studentId && studentId !== lesson.studentId) {
+      throw badRequest('LESSON_STUDENT_MISMATCH', 'The lesson is of another student');
+    }
+    return lesson.studentId;
   }
 
   private async resolveSource(teacherId: string, input: CreateMaterialDto): Promise<Source> {

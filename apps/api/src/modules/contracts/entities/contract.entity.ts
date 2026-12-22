@@ -50,4 +50,8 @@ export class Contract extends BaseEntity {
 
   @Column({ type: 'text', default: 'active' })
   status!: ContractStatus;
+
+  /** The meeting link given to the lessons generated from this contract. */
+  @Column({ type: 'text', nullable: true })
+  defaultMeetingUrl!: string | null;
 }

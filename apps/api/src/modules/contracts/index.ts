@@ -1,10 +1,12 @@
 export type { ContractSummary } from './contract.mapper';
 export { ContractsModule } from './contracts.module';
 export { ContractsService } from './contracts.service';
-export type { ContractFilter } from './contracts.service';
+export type { ContractFilter, ContractRef } from './contracts.service';
 export type { ConsumeCreditInput, CreditBalance, PackPurchaseInput } from './credits.service';
 export type { CollectionMode, ContractStatus, ContractType } from './domain/contract-terms';
 export { computeBalance, pickCreditToConsume } from './domain/credits';
 export { slotsOverlap, validateSlots } from './domain/slots';
 export type { ContractPauseDto } from './dto/contract.dto';
 export type { CreditEntryDto } from './dto/credits.dto';
+export { GENERATE_LESSONS_JOB } from './lesson-sync-requests';
+export type { LessonSyncRequest } from './lesson-sync-requests';

@@ -4,6 +4,7 @@ import { DataSource } from 'typeorm';
 import type { FixedClock } from '../../src/common/clock';
 import { ContractsService } from '../../src/modules/contracts';
 import { CreditEntry } from '../../src/modules/contracts/entities/credit-entry.entity';
+import { createLesson } from '../factories/lesson.factory';
 import { createStudent } from '../factories/student.factory';
 import { createTeacher } from '../factories/teacher.factory';
 import { createUser } from '../factories/user.factory';
@@ -11,8 +12,6 @@ import { createTestApp, runJob, signIn, truncateAll } from '../utils';
 
 const API = '/api/v1/teacher';
 const MISSING_ID = '99999999-9999-4999-8999-999999999999';
-const LESSON_ID = '11111111-1111-4111-8111-111111111111';
-const OTHER_LESSON_ID = '22222222-2222-4222-8222-222222222222';
 const MONDAY_10H = { weekday: 1, start: '10:00', durationMin: 60 };
 
 const MONTHLY = {
@@ -32,6 +31,8 @@ let contracts: ContractsService;
 let agent: TestAgent;
 let teacherId: string;
 let studentId: string;
+let lessonId: string;
+let otherLessonId: string;
 
 beforeAll(async () => {
   ({ app, clock, dataSource } = await createTestApp());
@@ -49,6 +50,9 @@ beforeEach(async () => {
   clock.set('2027-01-15T12:00:00Z');
   ({ teacherId, agent } = await signUpTeacher());
   studentId = (await createStudent(dataSource, { teacherId })).id;
+  const owner = { teacherId, studentId };
+  lessonId = (await createLesson(dataSource, owner)).id;
+  otherLessonId = (await createLesson(dataSource, owner)).id;
 });
 
 afterAll(async () => {
@@ -65,8 +69,8 @@ const credits = async () => (await agent.get(`${API}/students/${studentId}/credi
 
 const otherStudent = async () => (await createStudent(dataSource, { teacherId })).id;
 
-const consume = (contractId: string, lessonId: string, at = clock.now()) =>
-  contracts.consumeCredit(teacherId, { studentId, contractId, lessonId, at });
+const consume = (contractId: string, lesson: string, at = clock.now()) =>
+  contracts.consumeCredit(teacherId, { studentId, contractId, lessonId: lesson, at });
 
 async function buyPack(purchasedOn = '2027-01-15'): Promise<string> {
   const contractId = await createContract(PACK);
@@ -84,6 +88,7 @@ describe('Criação de contratos', () => {
       studentId,
       lessonsPerPack: null,
       collectionMode: 'offline',
+      defaultMeetingUrl: null,
       endsOn: null,
       status: 'active',
       pauses: [],
@@ -329,11 +334,11 @@ describe('Créditos de pacote', () => {
 
   test('Deve consumir e estornar uma única vez, mesmo repetindo', async () => {
     const contractId = await buyPack();
-    const first = await consume(contractId, LESSON_ID);
-    expect(await consume(contractId, LESSON_ID)).toEqual(first);
+    const first = await consume(contractId, lessonId);
+    expect(await consume(contractId, lessonId)).toEqual(first);
     expect((await credits()).balance).toBe(1);
-    await contracts.refundCredit(teacherId, { lessonId: LESSON_ID });
-    await contracts.refundCredit(teacherId, { lessonId: LESSON_ID });
+    await contracts.refundCredit(teacherId, { lessonId: lessonId });
+    await contracts.refundCredit(teacherId, { lessonId: lessonId });
     const statement = await credits();
     expect(statement.balance).toBe(2);
     expect(statement.entries.map((entry: CreditEntry) => entry.reason)).toEqual([
@@ -345,13 +350,13 @@ describe('Créditos de pacote', () => {
 
   test('Deve ignorar o estorno de uma aula que não consumiu crédito', async () => {
     await buyPack();
-    await contracts.refundCredit(teacherId, { lessonId: LESSON_ID });
+    await contracts.refundCredit(teacherId, { lessonId: lessonId });
     expect((await credits()).entries).toHaveLength(1);
   });
 
   test('Não deve consumir sem saldo', async () => {
     const contractId = await createContract(PACK);
-    await expect(consume(contractId, LESSON_ID)).rejects.toMatchObject({
+    await expect(consume(contractId, lessonId)).rejects.toMatchObject({
       status: 422,
       code: 'NO_CREDITS',
     });
@@ -361,8 +366,8 @@ describe('Créditos de pacote', () => {
     const contractId = await createContract({ ...PACK, lessonsPerPack: 1 });
     await contracts.recordPackPurchase(teacherId, { contractId, purchasedOn: '2027-01-15' });
     const results = await Promise.allSettled([
-      consume(contractId, LESSON_ID),
-      consume(contractId, OTHER_LESSON_ID),
+      consume(contractId, lessonId),
+      consume(contractId, otherLessonId),
     ]);
     expect(results.map((result) => result.status).sort()).toEqual(['fulfilled', 'rejected']);
     expect((await credits()).balance).toBe(0);
@@ -389,7 +394,7 @@ describe('Créditos de pacote', () => {
 
   test('Deve dar baixa na sobra vencida uma única vez', async () => {
     const contractId = await buyPack('2027-01-15');
-    await consume(contractId, LESSON_ID);
+    await consume(contractId, lessonId);
     const scheduledFor = '2027-04-16T03:30:00.000Z';
     clock.set(scheduledFor);
     expect((await contracts.getBalance(teacherId, studentId)).balance).toBe(0);
@@ -446,7 +451,7 @@ describe('Isolamento entre professores', () => {
   test('Não deve alcançar dados alheios pelo serviço', async () => {
     const notFound = { status: 404 };
     const purchase = { contractId, purchasedOn: '2027-01-15' };
-    const usage = { studentId, contractId, lessonId: LESSON_ID, at: clock.now() };
+    const usage = { studentId, contractId, lessonId: lessonId, at: clock.now() };
     await expect(contracts.getContract(intruderId, contractId)).rejects.toMatchObject(notFound);
     await expect(contracts.getPauses(intruderId, contractId)).rejects.toMatchObject(notFound);
     await expect(contracts.getBalance(intruderId, studentId)).rejects.toMatchObject(notFound);
@@ -454,8 +459,8 @@ describe('Isolamento entre professores', () => {
     await expect(contracts.recordPackPurchase(intruderId, purchase)).rejects.toMatchObject(
       notFound,
     );
-    await consume(contractId, LESSON_ID);
-    await contracts.refundCredit(intruderId, { lessonId: LESSON_ID });
+    await consume(contractId, lessonId);
+    await contracts.refundCredit(intruderId, { lessonId: lessonId });
     expect(await contracts.getActiveContracts(intruderId)).toEqual([]);
     expect((await contracts.getBalance(teacherId, studentId)).balance).toBe(1);
   });

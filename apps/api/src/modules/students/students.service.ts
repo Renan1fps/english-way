@@ -1,6 +1,6 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { CryptoService } from '../../common/crypto';
 import { isUniqueViolation } from '../../common/db';
 import { ProblemException } from '../../common/errors';
@@ -43,6 +43,12 @@ export class StudentsService {
 
   async getForTeacher(teacherId: string, id: string): Promise<StudentSummary> {
     return toSummary(await this.students.findOneOrFail(teacherId, id));
+  }
+
+  /** Names by id, for lists that show who each item belongs to. */
+  async getNames(teacherId: string, ids: string[]): Promise<Map<string, string>> {
+    const found = await this.students.find(teacherId, { where: { id: In(ids) } });
+    return new Map(found.map(({ id, name }) => [id, name]));
   }
 
   /** The user's enrollments, one per teacher. Not scoped by teacher: the user is the owner. */

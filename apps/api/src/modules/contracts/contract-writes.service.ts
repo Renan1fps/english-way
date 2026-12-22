@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import { Clock } from '../../common/clock';
-import { runInTransaction } from '../../common/db';
+import { lockForTransaction, runInTransaction } from '../../common/db';
 import { TenantRepository } from '../../common/tenant';
 import { StudentsService } from '../students';
 import { TeachersService } from '../teachers';
-import { lockForTransaction, scheduleLockKey } from './advisory-lock';
+import { scheduleLockKey } from './advisory-lock';
 import { contractErrors } from './contract.errors';
 import { findEndDateProblems, findTermsProblems } from './domain/contract-terms';
 import type { ContractStatus, ContractTerms } from './domain/contract-terms';
@@ -14,6 +14,7 @@ import { slotsOverlap } from './domain/slots';
 import type { CreateContractDto } from './dto/create-contract.dto';
 import type { UpdateContractDto } from './dto/update-contract.dto';
 import { Contract } from './entities/contract.entity';
+import { LessonSyncRequests } from './lesson-sync-requests';
 
 type NewContract = { teacherId: string; studentId: string };
 
@@ -48,6 +49,7 @@ export class ContractWritesService {
     private readonly students: StudentsService,
     private readonly teachers: TeachersService,
     private readonly clock: Clock,
+    private readonly lessons: LessonSyncRequests,
   ) {}
 
   async create(ref: NewContract, input: CreateContractDto): Promise<Contract> {
@@ -57,6 +59,7 @@ export class ContractWritesService {
       lessonsPerPack: null,
       billingDay: null,
       endsOn: null,
+      defaultMeetingUrl: null,
       collectionMode: 'offline',
       status: 'active',
       ...sentFields(input),
@@ -67,7 +70,9 @@ export class ContractWritesService {
     return this.locked(teacherId, async (manager) => {
       if (contract.type === 'monthly') await this.assertNoMonthly(manager, ref);
       await this.assertSlotsFree(manager, teacherId, contract);
-      return this.contracts(manager).save(teacherId, contract);
+      const saved = await this.contracts(manager).save(teacherId, contract);
+      if (saved.slots) await this.lessons.requestSync(manager, { contractId: saved.id });
+      return saved;
     });
   }
 
@@ -76,15 +81,23 @@ export class ContractWritesService {
       const contract = await this.contracts(manager).findOneOrFail(teacherId, id);
       if (contract.status !== 'active') throw contractErrors.notActive();
       const sent = sentFields(changes);
+      const hadSlots = contract.slots !== null;
       const endsOn = await this.resolveEnd(teacherId, contract, sent);
       Object.assign(contract, sent, { endsOn });
       if (sent.slots !== undefined) contract.slots = sent.slots?.length ? sent.slots : null;
       assertTerms(contract, sent.endsOn !== undefined);
-      const isRescheduled = sent.slots !== undefined || sent.endsOn !== undefined;
+      // A status change also moves the end date.
+      const moves = [sent.slots, sent.endsOn, sent.status];
+      const isRescheduled = moves.some((value) => value !== undefined);
       if (isRescheduled && contract.status === 'active') {
         await this.assertSlotsFree(manager, teacherId, contract);
       }
-      return this.contracts(manager).save(teacherId, contract);
+      const saved = await this.contracts(manager).save(teacherId, contract);
+      const isForLessons = isRescheduled || sent.defaultMeetingUrl !== undefined;
+      if (isForLessons && (hadSlots || saved.slots)) {
+        await this.lessons.requestSync(manager, { contractId: saved.id });
+      }
+      return saved;
     });
   }
 

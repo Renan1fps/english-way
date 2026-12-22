@@ -1,5 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsIn, IsInt, IsOptional, Max, Min } from 'class-validator';
+import { IsWebUrl } from '../../../common/validation';
 import { COLLECTION_MODES, CONTRACT_STATUSES } from '../domain/contract-terms';
 import type { CollectionMode, ContractStatus } from '../domain/contract-terms';
 import { MAX_BILLING_DAY } from './create-contract.dto';
@@ -41,4 +42,9 @@ export class UpdateContractDto {
   @IfSent()
   @IsIn(CONTRACT_STATUSES)
   status?: ContractStatus;
+
+  @ApiPropertyOptional({ type: String, nullable: true, description: 'Used by new lessons' })
+  @IsOptional()
+  @IsWebUrl()
+  defaultMeetingUrl?: string | null;
 }

@@ -1,0 +1,208 @@
+import { Injectable } from '@nestjs/common';
+import { DataSource, EntityManager } from 'typeorm';
+import { Clock } from '../../common/clock';
+import { isUniqueViolation, lockForTransaction, runInTransaction } from '../../common/db';
+import { TenantRepository } from '../../common/tenant';
+import { ContractsService } from '../contracts';
+import { StudentsService } from '../students';
+import { AvailabilityService } from './availability.service';
+import { mergeAdjacentWindows } from './domain/availability';
+import type { AvailabilityWindow, Interval } from './domain/recurrence';
+import { Lesson } from './entities/lesson.entity';
+import { LessonHooks } from './lesson-events';
+import { lessonErrors } from './lesson.errors';
+import { toLessonSummary } from './lesson.mapper';
+import type { LessonSummary } from './lesson.mapper';
+import { lessonsLockKey } from './lessons-lock';
+
+const START_CONSTRAINT = 'lessons_contract_id_starts_at_key';
+const MINUTE_MS = 60_000;
+
+/** `from` is included and `to` is not. */
+export type LessonPeriod = { from: Date; to: Date };
+
+export type LessonFilter = LessonPeriod & { studentId?: string };
+
+export type CompletedFilter = LessonFilter & { contractId?: string };
+
+export type NewLesson = {
+  studentId: string;
+  startsAt: Date;
+  durationMin: number;
+  contractId?: string | null;
+  meetingUrl?: string | null;
+  isMakeup?: boolean;
+};
+
+export type LessonChanges = {
+  startsAt?: Date;
+  durationMin?: number;
+  meetingUrl?: string | null;
+};
+
+type Slot = { id?: string; startsAt: Date; durationMin: number };
+
+function changesSomething(lesson: Lesson, changes: LessonChanges): boolean {
+  const { startsAt, durationMin, meetingUrl } = changes;
+  if (startsAt !== undefined && startsAt.getTime() !== lesson.startsAt.getTime()) return true;
+  if (durationMin !== undefined && durationMin !== lesson.durationMin) return true;
+  return meetingUrl !== undefined && meetingUrl !== lesson.meetingUrl;
+}
+
+/** The lessons of a teacher. Another teacher's data behaves as missing. */
+@Injectable()
+export class LessonsService {
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly students: StudentsService,
+    private readonly contracts: ContractsService,
+    private readonly availability: AvailabilityService,
+    private readonly hooks: LessonHooks,
+    private readonly clock: Clock,
+  ) {}
+
+  async getForTeacher(teacherId: string, lessonId: string): Promise<LessonSummary> {
+    const lessons = this.lessons(this.dataSource.manager);
+    return toLessonSummary(await lessons.findOneOrFail(teacherId, lessonId));
+  }
+
+  /** Lessons that start in the period, oldest first. */
+  async list(teacherId: string, { from, to, studentId }: LessonFilter): Promise<LessonSummary[]> {
+    if (studentId) await this.students.getForTeacher(teacherId, studentId);
+    const query = this.lessons(this.dataSource.manager)
+      .qb(teacherId, 'lesson')
+      .andWhere('lesson.startsAt >= :from AND lesson.startsAt < :to', { from, to })
+      .orderBy('lesson.startsAt', 'ASC');
+    if (studentId) query.andWhere('lesson.studentId = :studentId', { studentId });
+    return (await query.getMany()).map(toLessonSummary);
+  }
+
+  listForStudent(
+    teacherId: string,
+    studentId: string,
+    period: LessonPeriod,
+  ): Promise<LessonSummary[]> {
+    return this.list(teacherId, { ...period, studentId });
+  }
+
+  /** The time taken by lessons that were not canceled and reach into the period. */
+  async getBusyIntervals(teacherId: string, from: Date, to: Date): Promise<Interval[]> {
+    const lessons = await this.takenBetween(this.dataSource.manager, teacherId, { from, to });
+    return lessons.map(({ startsAt, durationMin }) => ({
+      startsAt,
+      endsAt: new Date(startsAt.getTime() + durationMin * MINUTE_MS),
+    }));
+  }
+
+  /** With back-to-back windows joined: a lesson may run from one into the next. */
+  async getAvailabilityWindows(teacherId: string): Promise<AvailabilityWindow[]> {
+    return mergeAdjacentWindows(await this.availability.list(teacherId));
+  }
+
+  async countCompletedInPeriod(teacherId: string, filter: CompletedFilter): Promise<number> {
+    const { from, to, studentId, contractId } = filter;
+    const query = this.lessons(this.dataSource.manager)
+      .qb(teacherId, 'lesson')
+      .andWhere(`lesson.status = 'completed'`)
+      .andWhere('lesson.startsAt >= :from AND lesson.startsAt < :to', { from, to });
+    if (studentId) query.andWhere('lesson.studentId = :studentId', { studentId });
+    if (contractId) query.andWhere('lesson.contractId = :contractId', { contractId });
+    return query.getCount();
+  }
+
+  /** Availability is not enforced here: whoever books for a student checks it first. */
+  async createLesson(
+    teacherId: string,
+    input: NewLesson,
+    tx?: EntityManager,
+  ): Promise<LessonSummary> {
+    await this.students.getForTeacher(teacherId, input.studentId);
+    const contract = await this.contractOf(teacherId, input);
+    const columns = {
+      ...input,
+      contractId: contract?.id ?? null,
+      meetingUrl: input.meetingUrl ?? contract?.defaultMeetingUrl ?? null,
+    };
+    return this.writing(teacherId, tx, async (manager) => {
+      await this.assertFree(manager, teacherId, input);
+      const lesson = await this.lessons(manager).save(teacherId, columns);
+      const saved = toLessonSummary(
+        await this.lessons(manager).findOneOrFail(teacherId, lesson.id),
+      );
+      await this.hooks.onScheduled(saved, manager);
+      return saved;
+    });
+  }
+
+  async reschedule(
+    teacherId: string,
+    lessonId: string,
+    changes: LessonChanges,
+  ): Promise<LessonSummary> {
+    return this.writing(teacherId, undefined, async (manager) => {
+      const lesson = await this.lessons(manager).findOneOrFail(teacherId, lessonId);
+      if (lesson.status !== 'scheduled') throw lessonErrors.notScheduled();
+      if (!changesSomething(lesson, changes)) return toLessonSummary(lesson);
+      const { startsAt = lesson.startsAt, durationMin = lesson.durationMin } = changes;
+      const isMoved =
+        startsAt.getTime() !== lesson.startsAt.getTime() || durationMin !== lesson.durationMin;
+      if (isMoved)
+        await this.assertFree(manager, teacherId, { id: lessonId, startsAt, durationMin });
+      const meetingUrl = changes.meetingUrl === undefined ? lesson.meetingUrl : changes.meetingUrl;
+      Object.assign(lesson, { startsAt, durationMin, meetingUrl, editedAt: this.clock.now() });
+      const saved = toLessonSummary(await this.lessons(manager).save(teacherId, lesson));
+      await this.hooks.onRescheduled(saved, manager);
+      return saved;
+    });
+  }
+
+  private async contractOf(teacherId: string, { contractId, studentId }: NewLesson) {
+    if (!contractId) return null;
+    const contract = await this.contracts.getContract(teacherId, contractId);
+    if (contract.studentId !== studentId) throw lessonErrors.contractNotFound();
+    return contract;
+  }
+
+  private async assertFree(manager: EntityManager, teacherId: string, slot: Slot): Promise<void> {
+    const to = new Date(slot.startsAt.getTime() + slot.durationMin * MINUTE_MS);
+    const taken = await this.takenBetween(manager, teacherId, { from: slot.startsAt, to });
+    if (taken.some((lesson) => lesson.id !== slot.id)) throw lessonErrors.slotUnavailable();
+  }
+
+  private takenBetween(
+    manager: EntityManager,
+    teacherId: string,
+    { from, to }: LessonPeriod,
+  ): Promise<Lesson[]> {
+    return this.lessons(manager)
+      .qb(teacherId, 'lesson')
+      .andWhere(`lesson.status <> 'canceled'`)
+      .andWhere('lesson.startsAt < :to', { to })
+      .andWhere(`lesson.startsAt + make_interval(mins => lesson.durationMin) > :from`, { from })
+      .orderBy('lesson.startsAt', 'ASC')
+      .getMany();
+  }
+
+  /** In the caller's transaction or a new one, holding the teacher's lock. */
+  private async writing<T>(
+    teacherId: string,
+    tx: EntityManager | undefined,
+    work: (manager: EntityManager) => Promise<T>,
+  ): Promise<T> {
+    const locked = async (manager: EntityManager) => {
+      await lockForTransaction(manager, lessonsLockKey(teacherId));
+      return work(manager);
+    };
+    try {
+      return await (tx ? locked(tx) : runInTransaction(this.dataSource, locked));
+    } catch (error) {
+      // A canceled lesson still holds its contract's start time.
+      if (isUniqueViolation(error, START_CONSTRAINT)) throw lessonErrors.slotUnavailable();
+      throw error;
+    }
+  }
+
+  private lessons(manager: EntityManager): TenantRepository<Lesson> {
+    return new TenantRepository(manager.getRepository(Lesson));
+  }
+}

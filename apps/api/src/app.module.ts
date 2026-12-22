@@ -11,6 +11,7 @@ import { DatabaseModule } from './database/database.module';
 import { AuthModule } from './modules/auth';
 import { MaterialsModule } from './modules/materials';
 import { PoliciesModule } from './modules/policies';
+import { SchedulingModule } from './modules/scheduling';
 import { ContractsModule } from './modules/contracts';
 import { StudentsModule } from './modules/students';
 import { TeachersModule } from './modules/teachers';
@@ -32,6 +33,7 @@ import { TeachersModule } from './modules/teachers';
     PoliciesModule,
     ContractsModule,
     MaterialsModule,
+    SchedulingModule,
   ],
 })
 export class AppModule {}

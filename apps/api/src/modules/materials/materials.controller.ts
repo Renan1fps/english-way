@@ -57,7 +57,7 @@ export class MaterialsController {
   @Post()
   @ApiCreatedResponse({ type: MaterialDto })
   @ApiBadRequestResponse({
-    description: 'VALIDATION_FAILED, UPLOAD_NOT_FOUND, LESSON_STUDENT_REQUIRED',
+    description: 'VALIDATION_FAILED, UPLOAD_NOT_FOUND, LESSON_STUDENT_MISMATCH',
   })
   @ApiNotFoundResponse({ description: 'NOT_FOUND' })
   @ApiConflictResponse({ description: 'UPLOAD_ALREADY_USED' })

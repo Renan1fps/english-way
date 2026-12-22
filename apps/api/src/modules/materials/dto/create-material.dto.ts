@@ -26,7 +26,10 @@ export class CreateMaterialDto {
   @IsUUID()
   studentId?: string;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Requires studentId' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: "The material is then the lesson's student's",
+  })
   @IsOptional()
   @IsUUID()
   lessonId?: string;

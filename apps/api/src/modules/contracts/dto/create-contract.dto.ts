@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsIn, IsInt, IsOptional, Max, Min } from 'class-validator';
+import { IsWebUrl } from '../../../common/validation';
 import { COLLECTION_MODES, CONTRACT_TYPES } from '../domain/contract-terms';
 import type { CollectionMode, ContractType } from '../domain/contract-terms';
 import { SlotDto } from './slot.dto';
@@ -49,4 +50,9 @@ export class CreateContractDto {
   @IsOptional()
   @IsCalendarDate()
   endsOn?: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true, description: 'Used by new lessons' })
+  @IsOptional()
+  @IsWebUrl()
+  defaultMeetingUrl?: string | null;
 }

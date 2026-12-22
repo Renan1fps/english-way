@@ -1682,7 +1682,7 @@
             }
           },
           "400": {
-            "description": "VALIDATION_FAILED, UPLOAD_NOT_FOUND, LESSON_STUDENT_REQUIRED"
+            "description": "VALIDATION_FAILED, UPLOAD_NOT_FOUND, LESSON_STUDENT_MISMATCH"
           },
           "401": {
             "description": "UNAUTHENTICATED"
@@ -1919,6 +1919,264 @@
         ],
         "tags": [
           "student"
+        ]
+      }
+    },
+    "/teacher/availability": {
+      "get": {
+        "operationId": "SchedulingController_readAvailability",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailabilityDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED"
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          },
+          "403": {
+            "description": "NOT_A_TEACHER"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "teacher"
+        ]
+      },
+      "put": {
+        "operationId": "SchedulingController_replaceAvailability",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AvailabilityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Replaces every window",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailabilityDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED"
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          },
+          "403": {
+            "description": "NOT_A_TEACHER"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "teacher"
+        ]
+      }
+    },
+    "/teacher/lessons": {
+      "get": {
+        "operationId": "SchedulingController_list",
+        "parameters": [
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "description": "First day, in the teacher's timezone",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "description": "Last day, included",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "studentId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Oldest first, at most 62 days",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LessonDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED"
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          },
+          "403": {
+            "description": "NOT_A_TEACHER"
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "teacher"
+        ]
+      },
+      "post": {
+        "operationId": "SchedulingController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLessonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LessonDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED"
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          },
+          "403": {
+            "description": "NOT_A_TEACHER"
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          },
+          "409": {
+            "description": "SLOT_UNAVAILABLE"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "teacher"
+        ]
+      }
+    },
+    "/teacher/lessons/{id}": {
+      "patch": {
+        "operationId": "SchedulingController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLessonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LessonDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED"
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          },
+          "403": {
+            "description": "NOT_A_TEACHER"
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          },
+          "409": {
+            "description": "LESSON_NOT_SCHEDULED, SLOT_UNAVAILABLE"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "teacher"
         ]
       }
     }
@@ -2777,6 +3035,11 @@
             "type": "string",
             "format": "date",
             "nullable": true
+          },
+          "defaultMeetingUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "Used by new lessons"
           }
         },
         "required": [
@@ -2868,6 +3131,10 @@
               "canceled"
             ]
           },
+          "defaultMeetingUrl": {
+            "type": "string",
+            "nullable": true
+          },
           "pauses": {
             "description": "Oldest first",
             "type": "array",
@@ -2896,6 +3163,7 @@
           "startsOn",
           "endsOn",
           "status",
+          "defaultMeetingUrl",
           "pauses",
           "createdAt",
           "updatedAt"
@@ -3015,6 +3283,11 @@
               "canceled"
             ],
             "description": "ended and canceled are final, and set endsOn to today unless one is sent"
+          },
+          "defaultMeetingUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "Used by new lessons"
           }
         }
       },
@@ -3107,7 +3380,7 @@
           "lessonId": {
             "type": "string",
             "format": "uuid",
-            "description": "Requires studentId"
+            "description": "The material is then the lesson's student's"
           },
           "storageKey": {
             "type": "string",
@@ -3234,6 +3507,151 @@
           "sizeBytes",
           "createdAt"
         ]
+      },
+      "AvailabilityWindowDto": {
+        "type": "object",
+        "properties": {
+          "weekday": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 7,
+            "description": "ISO weekday: 1 is Monday"
+          },
+          "startTime": {
+            "type": "string",
+            "example": "08:00",
+            "description": "Wall clock in the teacher's timezone"
+          },
+          "endTime": {
+            "type": "string",
+            "example": "12:00",
+            "description": "24:00 is the end of the day"
+          }
+        },
+        "required": [
+          "weekday",
+          "startTime",
+          "endTime"
+        ]
+      },
+      "AvailabilityDto": {
+        "type": "object",
+        "properties": {
+          "windows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AvailabilityWindowDto"
+            }
+          }
+        },
+        "required": [
+          "windows"
+        ]
+      },
+      "LessonDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "studentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "studentName": {
+            "type": "string"
+          },
+          "contractId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "durationMin": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "scheduled",
+              "completed",
+              "canceled",
+              "no_show"
+            ]
+          },
+          "isMakeup": {
+            "type": "boolean"
+          },
+          "meetingUrl": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "studentId",
+          "studentName",
+          "contractId",
+          "startsAt",
+          "durationMin",
+          "status",
+          "isMakeup",
+          "meetingUrl"
+        ]
+      },
+      "CreateLessonDto": {
+        "type": "object",
+        "properties": {
+          "studentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "durationMin": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 1440
+          },
+          "contractId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "meetingUrl": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "studentId",
+          "startsAt",
+          "durationMin"
+        ]
+      },
+      "UpdateLessonDto": {
+        "type": "object",
+        "properties": {
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "durationMin": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 1440
+          },
+          "meetingUrl": {
+            "type": "string",
+            "nullable": true
+          }
+        }
       }
     }
   }

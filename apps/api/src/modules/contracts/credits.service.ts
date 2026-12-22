@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import { Clock } from '../../common/clock';
-import { runInTransaction } from '../../common/db';
+import { lockForTransaction, runInTransaction } from '../../common/db';
 import { TenantRepository } from '../../common/tenant';
 import { StudentsService } from '../students';
 import { TeachersService } from '../teachers';
-import { creditLockKey, lockForTransaction } from './advisory-lock';
+import { creditLockKey } from './advisory-lock';
 import { contractErrors } from './contract.errors';
 import { toCreditEntryDto } from './contract.mapper';
 import {

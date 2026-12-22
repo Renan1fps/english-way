@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import { Clock } from '../../common/clock';
-import { runInTransaction } from '../../common/db';
+import { lockForTransaction, runInTransaction } from '../../common/db';
 import { TenantRepository } from '../../common/tenant';
 import { TeachersService } from '../teachers';
-import { lockForTransaction, scheduleLockKey } from './advisory-lock';
+import { scheduleLockKey } from './advisory-lock';
 import { contractErrors } from './contract.errors';
 import { toPauseDto } from './contract.mapper';
 import { localDateOf, periodsIntersect } from './domain/dates';
@@ -12,6 +12,7 @@ import type { ContractPauseDto } from './dto/contract.dto';
 import type { CreatePauseDto } from './dto/pause.dto';
 import { ContractPause } from './entities/contract-pause.entity';
 import { Contract } from './entities/contract.entity';
+import { LessonSyncRequests } from './lesson-sync-requests';
 
 export type PauseRef = { teacherId: string; contractId: string; pauseId: string };
 
@@ -21,6 +22,7 @@ export class PausesService {
     private readonly dataSource: DataSource,
     private readonly teachers: TeachersService,
     private readonly clock: Clock,
+    private readonly lessons: LessonSyncRequests,
   ) {}
 
   add(
@@ -42,7 +44,9 @@ export class PausesService {
       );
       if (isTaken) throw contractErrors.pauseOverlap();
       const pause = { contractId, fromDate, untilDate };
-      return toPauseDto(await this.pauses(manager).save(teacherId, pause));
+      const saved = await this.pauses(manager).save(teacherId, pause);
+      await this.lessons.requestSync(manager, { contractId, pauseId: saved.id });
+      return toPauseDto(saved);
     });
   }
 
@@ -54,7 +58,10 @@ export class PausesService {
     if (pause.contractId !== contractId) throw contractErrors.pauseNotFound();
     const today = localDateOf(this.clock.now(), await this.teachers.getTimezone(teacherId));
     if (pause.fromDate <= today) throw contractErrors.pauseStarted();
-    await pauses.delete(teacherId, pauseId);
+    await runInTransaction(this.dataSource, async (manager) => {
+      await this.pauses(manager).delete(teacherId, pauseId);
+      await this.lessons.requestSync(manager, { contractId });
+    });
   }
 
   private contracts(manager: EntityManager): TenantRepository<Contract> {

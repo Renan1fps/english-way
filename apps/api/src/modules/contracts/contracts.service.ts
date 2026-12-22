@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { DataSource, EntityManager } from 'typeorm';
+import { DataSource, EntityManager, IsNull, MoreThanOrEqual, Not } from 'typeorm';
 import { Clock } from '../../common/clock';
 import { TenantRepository } from '../../common/tenant';
 import { toContractSummary, toPauseDto } from './contract.mapper';
@@ -12,6 +12,7 @@ import { ContractPause } from './entities/contract-pause.entity';
 import { Contract } from './entities/contract.entity';
 
 export type ContractFilter = { studentId?: string };
+export type ContractRef = { id: string; teacherId: string };
 
 /** The contracts module as other modules see it. Another teacher's data behaves as missing. */
 @Injectable()
@@ -35,6 +36,28 @@ export class ContractsService {
 
   async getContract(teacherId: string, contractId: string): Promise<ContractSummary> {
     return toContractSummary(await this.contracts().findOneOrFail(teacherId, contractId));
+  }
+
+  /**
+   * Across all teachers, for background work only: contracts with slots that are active or have
+   * not ended before `date`.
+   */
+  async listScheduled(date: string): Promise<ContractRef[]> {
+    const slots = Not(IsNull());
+    const found = await this.dataSource.getRepository(Contract).find({
+      select: { id: true, teacherId: true },
+      where: [
+        { slots, status: 'active' },
+        { slots, endsOn: MoreThanOrEqual(date) },
+      ],
+    });
+    return found.map(({ id, teacherId }) => ({ id, teacherId }));
+  }
+
+  /** Across all teachers, for background work that only holds a contract id. */
+  async findRef(contractId: string): Promise<ContractRef | null> {
+    const found = await this.dataSource.getRepository(Contract).findOneBy({ id: contractId });
+    return found && { id: found.id, teacherId: found.teacherId };
   }
 
   async getPauses(teacherId: string, contractId: string): Promise<ContractPauseDto[]> {

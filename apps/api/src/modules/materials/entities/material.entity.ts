@@ -28,8 +28,9 @@ export class Material extends BaseEntity {
   @Column({ type: 'uuid', nullable: true })
   studentId!: string | null;
 
-  /** No foreign key yet: the lessons table comes with a later migration. */
+  // By name: the lessons entity belongs to the scheduling module.
   @Index('materials_lesson_id_idx')
+  @ForeignKey('Lesson', { name: 'materials_lesson_id_fkey', onDelete: 'SET NULL' })
   @Column({ type: 'uuid', nullable: true })
   lessonId!: string | null;
 

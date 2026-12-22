@@ -1,8 +1,8 @@
-import { randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import type { DataSource } from 'typeorm';
 import { InMemoryStorage, StorageService } from '../../src/common/storage';
+import { createLesson } from '../factories/lesson.factory';
 import { createStudent } from '../factories/student.factory';
 import { createTeacher } from '../factories/teacher.factory';
 import { createUser } from '../factories/user.factory';
@@ -44,6 +44,11 @@ async function setup() {
   const agent = await signIn(app, user.email);
   return { teacher, student, agent, studentEmail: studentUser.email };
 }
+
+type Setup = Awaited<ReturnType<typeof setup>>;
+
+const lessonOf = async ({ teacher, student }: Setup) =>
+  (await createLesson(dataSource, { teacherId: teacher.id, studentId: student.id })).id;
 
 type Agent = Awaited<ReturnType<typeof signIn>>;
 
@@ -140,18 +145,58 @@ describe('POST /api/v1/teacher/materials', () => {
     });
   });
 
-  test('Deve guardar a aula junto com o aluno', async () => {
-    const { agent, student } = await setup();
-    const lessonId = randomUUID();
-    const body = await createLink(agent, { studentId: student.id, lessonId });
+  test.each([
+    ['com o aluno informado', true],
+    ['com o aluno tirado da aula', false],
+  ])('Deve guardar o material da aula %s', async (_case, isStudentSent) => {
+    const context = await setup();
+    const { agent, student } = context;
+    const lessonId = await lessonOf(context);
+    const extra: Record<string, string> = isStudentSent ? { studentId: student.id } : {};
+    const body = await createLink(agent, { ...extra, lessonId });
     expect(body).toMatchObject({ studentId: student.id, lessonId });
   });
 
-  test('Não deve aceitar uma aula sem o aluno', async () => {
-    const { agent } = await setup();
-    const body = { kind: 'link', title: 'V', url: 'https://example.com', lessonId: MISSING_ID };
-    const response = await agent.post(TEACHER_URL).send(body).expect(400);
-    expect(response.body.code).toBe('LESSON_STUDENT_REQUIRED');
+  test('Não deve aceitar um aluno diferente do da aula', async () => {
+    const context = await setup();
+    const { agent, teacher } = context;
+    const second = await createStudent(dataSource, { teacherId: teacher.id });
+    const lessonId = await lessonOf(context);
+    const body = { kind: 'link', title: 'V', url: 'https://example.com', lessonId };
+    const response = await agent
+      .post(TEACHER_URL)
+      .send({ ...body, studentId: second.id })
+      .expect(400);
+    expect(response.body.code).toBe('LESSON_STUDENT_MISMATCH');
+  });
+
+  test('Não deve aceitar uma aula inexistente ou de outro professor', async () => {
+    const owner = await setup();
+    const intruder = await setup();
+    const lessonId = await lessonOf(owner);
+    const body = { kind: 'link', title: 'V', url: 'https://example.com' };
+    for (const extra of [{ lessonId }, { lessonId, studentId: intruder.student.id }]) {
+      await intruder.agent
+        .post(TEACHER_URL)
+        .send({ ...body, ...extra })
+        .expect(404);
+    }
+    await owner.agent
+      .post(TEACHER_URL)
+      .send({ ...body, lessonId: MISSING_ID })
+      .expect(404);
+  });
+
+  test('Deve manter o material do aluno quando a aula é removida', async () => {
+    const context = await setup();
+    const { agent, student } = context;
+    const lessonId = await lessonOf(context);
+    const { id } = await createLink(agent, { lessonId });
+    await dataSource.query('DELETE FROM lessons WHERE id = $1', [lessonId]);
+    const response = await agent.get(TEACHER_URL).expect(200);
+    expect(response.body).toEqual([
+      expect.objectContaining({ id, studentId: student.id, lessonId: null }),
+    ]);
   });
 
   test.each([
@@ -217,8 +262,9 @@ describe('POST /api/v1/teacher/materials', () => {
 
 describe('GET /api/v1/teacher/materials', () => {
   test('Deve filtrar por aluno e por aula', async () => {
-    const { agent, student } = await setup();
-    const lessonId = randomUUID();
+    const context = await setup();
+    const { agent, student } = context;
+    const lessonId = await lessonOf(context);
     const library = await createLink(agent);
     const ofStudent = await createLink(agent, { studentId: student.id });
     const ofLesson = await createLink(agent, { studentId: student.id, lessonId });

@@ -12,6 +12,7 @@ import { ContractPause } from './entities/contract-pause.entity';
 import { Contract } from './entities/contract.entity';
 import { CreditEntry } from './entities/credit-entry.entity';
 import { ExpireCreditsJob } from './expire-credits.job';
+import { LessonSyncRequests } from './lesson-sync-requests';
 import { EffectivePackCreditPolicy, PackCreditPolicy } from './pack-credit-policy';
 import { PausesService } from './pauses.service';
 
@@ -29,6 +30,7 @@ import { PausesService } from './pauses.service';
     ContractWritesService,
     CreditsService,
     PausesService,
+    LessonSyncRequests,
     ExpireCreditsJob,
     { provide: PackCreditPolicy, useClass: EffectivePackCreditPolicy },
   ],

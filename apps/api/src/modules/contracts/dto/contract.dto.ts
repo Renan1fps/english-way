@@ -48,6 +48,9 @@ export class ContractDto {
   @ApiProperty({ enum: CONTRACT_STATUSES })
   status!: ContractStatus;
 
+  @ApiProperty({ type: String, nullable: true })
+  defaultMeetingUrl!: string | null;
+
   @ApiProperty({ type: [ContractPauseDto], description: 'Oldest first' })
   pauses!: ContractPauseDto[];
 

@@ -19,6 +19,7 @@ export type ContractSummary = Pick<
   | 'startsOn'
   | 'endsOn'
   | 'status'
+  | 'defaultMeetingUrl'
   | 'createdAt'
   | 'updatedAt'
 >;
@@ -29,6 +30,7 @@ export function toContractSummary(contract: Contract): ContractSummary {
   return {
     ...{ id, teacherId, studentId, type, priceCents, lessonsPerPack, slots },
     ...{ billingDay, collectionMode, startsOn, endsOn, status, createdAt, updatedAt },
+    defaultMeetingUrl: contract.defaultMeetingUrl,
   };
 }
 
@@ -42,6 +44,7 @@ export function toContractDto(contract: Contract, pauses: ContractPause[]): Cont
   return {
     ...{ id, studentId, type, priceCents, lessonsPerPack, slots, billingDay },
     ...{ collectionMode, startsOn, endsOn, status, createdAt, updatedAt },
+    defaultMeetingUrl: contract.defaultMeetingUrl,
     pauses: pauses.map(toPauseDto),
   };
 }
