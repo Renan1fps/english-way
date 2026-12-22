@@ -9,6 +9,7 @@ import { LoggingModule } from './common/logging/logging.module';
 import { StorageModule } from './common/storage';
 import { DatabaseModule } from './database/database.module';
 import { AuthModule } from './modules/auth';
+import { LessonLogsModule } from './modules/lesson-logs';
 import { MaterialsModule } from './modules/materials';
 import { PoliciesModule } from './modules/policies';
 import { SchedulingModule } from './modules/scheduling';
@@ -34,6 +35,7 @@ import { TeachersModule } from './modules/teachers';
     ContractsModule,
     MaterialsModule,
     SchedulingModule,
+    LessonLogsModule,
   ],
 })
 export class AppModule {}

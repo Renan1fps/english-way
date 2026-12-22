@@ -2179,6 +2179,528 @@
           "teacher"
         ]
       }
+    },
+    "/teacher/lessons/{id}/log": {
+      "get": {
+        "operationId": "TeacherLessonLogsController_read",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Private fields included",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LessonLogDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED"
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          },
+          "403": {
+            "description": "NOT_A_TEACHER"
+          },
+          "404": {
+            "description": "NOT_FOUND, LESSON_LOG_NOT_FOUND"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "teacher"
+        ]
+      },
+      "put": {
+        "operationId": "TeacherLessonLogsController_save",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveLessonLogDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Creates or overwrites the log",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LessonLogDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED"
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          },
+          "403": {
+            "description": "NOT_A_TEACHER"
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          },
+          "409": {
+            "description": "LESSON_NOT_LOGGABLE"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "teacher"
+        ]
+      }
+    },
+    "/teacher/students/{id}/timeline": {
+      "get": {
+        "operationId": "TeacherLessonLogsController_timeline",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "nextCursor of the previous page",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimelineDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED"
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          },
+          "403": {
+            "description": "NOT_A_TEACHER"
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "teacher"
+        ]
+      }
+    },
+    "/teacher/students/{id}/summary": {
+      "get": {
+        "operationId": "TeacherLessonLogsController_summary",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "attendanceRate90d: completed / (completed + no_show + late cancellations by the student that count as given), over the lessons that started in the last 90 days; on-time and teacher cancellations are left out; null when nothing counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentSummaryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED"
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          },
+          "403": {
+            "description": "NOT_A_TEACHER"
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "teacher"
+        ]
+      }
+    },
+    "/student/enrollments/{sid}/lessons": {
+      "get": {
+        "operationId": "StudentLessonLogsController_list",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "nextCursor of the previous page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scope",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "upcoming",
+                "past"
+              ]
+            }
+          },
+          {
+            "name": "sid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentLessonsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED"
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "student"
+        ]
+      }
+    },
+    "/student/enrollments/{sid}/lessons/{lessonId}": {
+      "get": {
+        "operationId": "StudentLessonLogsController_read",
+        "parameters": [
+          {
+            "name": "lessonId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "With the shared part of the log",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentLessonDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED"
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "student"
+        ]
+      }
+    },
+    "/student/enrollments/{sid}/vocabulary": {
+      "get": {
+        "operationId": "StudentLessonLogsController_vocabulary",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "nextCursor of the previous page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Part of the word or of its correction",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One entry per word, the latest",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VocabularyDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED"
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "student"
+        ]
+      }
+    },
+    "/student/enrollments/{sid}/homework": {
+      "get": {
+        "operationId": "StudentLessonLogsController_homework",
+        "parameters": [
+          {
+            "name": "sid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Latest lesson first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HomeworkDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED"
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "student"
+        ]
+      }
+    },
+    "/student/enrollments/{sid}/progress": {
+      "get": {
+        "operationId": "StudentLessonLogsController_progress",
+        "parameters": [
+          {
+            "name": "sid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "attendanceRate: completed / (completed + no_show + late cancellations by the student that count as given), over the lessons that started in the last 90 days; on-time and teacher cancellations are left out; null when nothing counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED"
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "student"
+        ]
+      }
+    },
+    "/student/enrollments/{sid}/overview": {
+      "get": {
+        "operationId": "StudentLessonLogsController_overview",
+        "parameters": [
+          {
+            "name": "sid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverviewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED"
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "student"
+        ]
+      }
     }
   },
   "info": {
@@ -3652,6 +4174,742 @@
             "nullable": true
           }
         }
+      },
+      "LogItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "vocabulary",
+              "error",
+              "topic"
+            ]
+          },
+          "content": {
+            "type": "string"
+          },
+          "correction": {
+            "type": "string",
+            "nullable": true
+          },
+          "shared": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "content",
+          "correction",
+          "shared"
+        ]
+      },
+      "LessonLogDto": {
+        "type": "object",
+        "properties": {
+          "lessonId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "topic": {
+            "type": "string",
+            "nullable": true
+          },
+          "homework": {
+            "type": "string",
+            "nullable": true
+          },
+          "homeworkShared": {
+            "type": "boolean"
+          },
+          "notesPrivate": {
+            "type": "string",
+            "nullable": true
+          },
+          "notesShared": {
+            "type": "string",
+            "nullable": true
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogItemDto"
+            }
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "lessonId",
+          "topic",
+          "homework",
+          "homeworkShared",
+          "notesPrivate",
+          "notesShared",
+          "items",
+          "updatedAt"
+        ]
+      },
+      "SaveLogItemDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "vocabulary",
+              "error",
+              "topic"
+            ]
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "correction": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500
+          },
+          "shared": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "required": [
+          "kind",
+          "content"
+        ]
+      },
+      "SaveLessonLogDto": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500
+          },
+          "homework": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 4000
+          },
+          "homeworkShared": {
+            "type": "boolean",
+            "default": true
+          },
+          "notesPrivate": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 4000
+          },
+          "notesShared": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 4000
+          },
+          "items": {
+            "maxItems": 100,
+            "description": "Replaces the items",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SaveLogItemDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "LogDigestDto": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string",
+            "nullable": true
+          },
+          "homework": {
+            "type": "string",
+            "nullable": true
+          },
+          "vocabularyCount": {
+            "type": "number"
+          },
+          "errorCount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "topic",
+          "homework",
+          "vocabularyCount",
+          "errorCount"
+        ]
+      },
+      "TimelineEntryDto": {
+        "type": "object",
+        "properties": {
+          "lessonId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "durationMin": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "scheduled",
+              "completed",
+              "canceled",
+              "no_show"
+            ]
+          },
+          "isMakeup": {
+            "type": "boolean"
+          },
+          "log": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LogDigestDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "lessonId",
+          "startsAt",
+          "durationMin",
+          "status",
+          "isMakeup",
+          "log"
+        ]
+      },
+      "TimelineDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Latest lesson first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TimelineEntryDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "ActiveContractDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "per_lesson",
+              "pack",
+              "monthly"
+            ]
+          },
+          "priceCents": {
+            "type": "number"
+          },
+          "lessonsPerPack": {
+            "type": "number",
+            "nullable": true
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "endsOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "priceCents",
+          "lessonsPerPack",
+          "startsOn",
+          "endsOn"
+        ]
+      },
+      "RecurringErrorDto": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "string"
+          },
+          "correction": {
+            "type": "string",
+            "nullable": true
+          },
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "content",
+          "correction",
+          "count"
+        ]
+      },
+      "StudentSummaryDto": {
+        "type": "object",
+        "properties": {
+          "cefrLevel": {
+            "type": "string",
+            "enum": [
+              "A1",
+              "A2",
+              "B1",
+              "B2",
+              "C1",
+              "C2"
+            ],
+            "nullable": true
+          },
+          "goals": {
+            "type": "string",
+            "nullable": true
+          },
+          "activeContract": {
+            "nullable": true,
+            "description": "The newest active contract",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ActiveContractDto"
+              }
+            ]
+          },
+          "attendanceRate90d": {
+            "type": "number",
+            "nullable": true
+          },
+          "lessonsCompleted": {
+            "type": "number"
+          },
+          "vocabularyCount": {
+            "type": "number",
+            "description": "Distinct words, shared or not"
+          },
+          "recurringErrors": {
+            "description": "The 5 most frequent",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecurringErrorDto"
+            }
+          },
+          "lastLessonAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "nextLessonAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "creditBalance": {
+            "type": "number",
+            "description": "Pack credits"
+          }
+        },
+        "required": [
+          "cefrLevel",
+          "goals",
+          "activeContract",
+          "attendanceRate90d",
+          "lessonsCompleted",
+          "vocabularyCount",
+          "recurringErrors",
+          "lastLessonAt",
+          "nextLessonAt",
+          "creditBalance"
+        ]
+      },
+      "StudentLessonDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "durationMin": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "scheduled",
+              "completed",
+              "canceled",
+              "no_show"
+            ]
+          },
+          "isMakeup": {
+            "type": "boolean"
+          },
+          "meetingUrl": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "startsAt",
+          "durationMin",
+          "status",
+          "isMakeup",
+          "meetingUrl"
+        ]
+      },
+      "StudentLessonsDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Upcoming: soonest first. Past: latest first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StudentLessonDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "SharedLogItemDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "vocabulary",
+              "error",
+              "topic"
+            ]
+          },
+          "content": {
+            "type": "string"
+          },
+          "correction": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "kind",
+          "content",
+          "correction"
+        ]
+      },
+      "SharedLogDto": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string",
+            "nullable": true
+          },
+          "homework": {
+            "type": "string",
+            "nullable": true
+          },
+          "notesShared": {
+            "type": "string",
+            "nullable": true
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SharedLogItemDto"
+            }
+          }
+        },
+        "required": [
+          "topic",
+          "homework",
+          "notesShared",
+          "items"
+        ]
+      },
+      "StudentLessonDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "durationMin": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "scheduled",
+              "completed",
+              "canceled",
+              "no_show"
+            ]
+          },
+          "isMakeup": {
+            "type": "boolean"
+          },
+          "meetingUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "log": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SharedLogDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "startsAt",
+          "durationMin",
+          "status",
+          "isMakeup",
+          "meetingUrl",
+          "log"
+        ]
+      },
+      "VocabularyEntryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "content": {
+            "type": "string"
+          },
+          "correction": {
+            "type": "string",
+            "nullable": true
+          },
+          "lessonId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lessonStartsAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "content",
+          "correction",
+          "lessonId",
+          "lessonStartsAt"
+        ]
+      },
+      "VocabularyDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Latest lesson first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VocabularyEntryDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "HomeworkDto": {
+        "type": "object",
+        "properties": {
+          "lessonId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lessonStartsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "homework": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lessonId",
+          "lessonStartsAt",
+          "homework"
+        ]
+      },
+      "MonthCountDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "example": "2027-01"
+          },
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "month",
+          "count"
+        ]
+      },
+      "ProgressDto": {
+        "type": "object",
+        "properties": {
+          "levelHistory": {
+            "description": "Most recent assessment first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LevelDto"
+            }
+          },
+          "attendanceRate": {
+            "type": "number",
+            "nullable": true
+          },
+          "lessonsCompleted": {
+            "type": "number"
+          },
+          "vocabularyCount": {
+            "type": "number",
+            "description": "Distinct shared words"
+          },
+          "vocabularyByMonth": {
+            "description": "Months that have words, oldest first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonthCountDto"
+            }
+          }
+        },
+        "required": [
+          "levelHistory",
+          "attendanceRate",
+          "lessonsCompleted",
+          "vocabularyCount",
+          "vocabularyByMonth"
+        ]
+      },
+      "LastLessonSummaryDto": {
+        "type": "object",
+        "properties": {
+          "lessonId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "topic": {
+            "type": "string",
+            "nullable": true
+          },
+          "homework": {
+            "type": "string",
+            "nullable": true
+          },
+          "notesShared": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "lessonId",
+          "startsAt",
+          "topic",
+          "homework",
+          "notesShared"
+        ]
+      },
+      "OverviewDto": {
+        "type": "object",
+        "properties": {
+          "nextLessons": {
+            "description": "At most 3, soonest first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StudentLessonDto"
+            }
+          },
+          "creditBalance": {
+            "type": "number"
+          },
+          "openMakeups": {
+            "type": "number"
+          },
+          "amountDueCents": {
+            "type": "number"
+          },
+          "lastLessonSummary": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LastLessonSummaryDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "nextLessons",
+          "creditBalance",
+          "openMakeups",
+          "amountDueCents",
+          "lastLessonSummary"
+        ]
       }
     }
   }

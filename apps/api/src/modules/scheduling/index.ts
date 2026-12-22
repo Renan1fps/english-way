@@ -14,9 +14,12 @@ export type {
   Weekday,
   WeeklySlot,
 } from './domain/recurrence';
+export { LESSON_STATUSES } from './domain/lesson';
 export type { LessonCanceler, LessonStatus } from './domain/lesson';
 export { LessonHooks } from './lesson-events';
 export type { LessonEvents } from './lesson-events';
+export { LessonHistoryService } from './lesson-history.service';
+export type { LessonRecord } from './lesson-history.service';
 export type { LessonSummary } from './lesson.mapper';
 export { LessonsService } from './lessons.service';
 export type {

@@ -33,6 +33,6 @@ import { StudentsService } from './students.service';
     EnrollmentsService,
     StudentAuthIntegration,
   ],
-  exports: [StudentsService, EnrollmentsService],
+  exports: [StudentsService, EnrollmentsService, LevelsService],
 })
 export class StudentsModule {}

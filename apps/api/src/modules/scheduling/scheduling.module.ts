@@ -8,6 +8,7 @@ import { AvailabilityWindowRecord } from './entities/availability-window.entity'
 import { Lesson } from './entities/lesson.entity';
 import { GenerateRecurringJob } from './generate-recurring.job';
 import { LessonHooks } from './lesson-events';
+import { LessonHistoryService } from './lesson-history.service';
 import { LessonViewsService } from './lesson-views.service';
 import { LessonsService } from './lessons.service';
 import { RecurringLessonsService } from './recurring-lessons.service';
@@ -26,9 +27,10 @@ import { SchedulingController } from './scheduling.controller';
     LessonsService,
     LessonViewsService,
     LessonHooks,
+    LessonHistoryService,
     RecurringLessonsService,
     GenerateRecurringJob,
   ],
-  exports: [LessonsService, LessonHooks],
+  exports: [LessonsService, LessonHistoryService, LessonHooks],
 })
 export class SchedulingModule {}

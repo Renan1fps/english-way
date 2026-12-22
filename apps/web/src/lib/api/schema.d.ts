@@ -580,6 +580,150 @@ export interface paths {
         patch: operations["SchedulingController_update"];
         trace?: never;
     };
+    "/teacher/lessons/{id}/log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TeacherLessonLogsController_read"];
+        put: operations["TeacherLessonLogsController_save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teacher/students/{id}/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TeacherLessonLogsController_timeline"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teacher/students/{id}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TeacherLessonLogsController_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/student/enrollments/{sid}/lessons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StudentLessonLogsController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/student/enrollments/{sid}/lessons/{lessonId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StudentLessonLogsController_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/student/enrollments/{sid}/vocabulary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StudentLessonLogsController_vocabulary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/student/enrollments/{sid}/homework": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StudentLessonLogsController_homework"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/student/enrollments/{sid}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StudentLessonLogsController_progress"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/student/enrollments/{sid}/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StudentLessonLogsController_overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1052,6 +1196,197 @@ export interface components {
             startsAt?: string;
             durationMin?: number;
             meetingUrl?: string | null;
+        };
+        LogItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "vocabulary" | "error" | "topic";
+            content: string;
+            correction: string | null;
+            shared: boolean;
+        };
+        LessonLogDto: {
+            /** Format: uuid */
+            lessonId: string;
+            topic: string | null;
+            homework: string | null;
+            homeworkShared: boolean;
+            notesPrivate: string | null;
+            notesShared: string | null;
+            items: components["schemas"]["LogItemDto"][];
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        SaveLogItemDto: {
+            /** @enum {string} */
+            kind: "vocabulary" | "error" | "topic";
+            content: string;
+            correction?: string | null;
+            /** @default true */
+            shared: boolean;
+        };
+        SaveLessonLogDto: {
+            topic?: string | null;
+            homework?: string | null;
+            /** @default true */
+            homeworkShared: boolean;
+            notesPrivate?: string | null;
+            notesShared?: string | null;
+            /** @description Replaces the items */
+            items: components["schemas"]["SaveLogItemDto"][];
+        };
+        LogDigestDto: {
+            topic: string | null;
+            homework: string | null;
+            vocabularyCount: number;
+            errorCount: number;
+        };
+        TimelineEntryDto: {
+            /** Format: uuid */
+            lessonId: string;
+            /** Format: date-time */
+            startsAt: string;
+            durationMin: number;
+            /** @enum {string} */
+            status: "scheduled" | "completed" | "canceled" | "no_show";
+            isMakeup: boolean;
+            log: components["schemas"]["LogDigestDto"] | null;
+        };
+        TimelineDto: {
+            /** @description Latest lesson first */
+            items: components["schemas"]["TimelineEntryDto"][];
+            nextCursor: string | null;
+        };
+        ActiveContractDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: "per_lesson" | "pack" | "monthly";
+            priceCents: number;
+            lessonsPerPack: number | null;
+            /** Format: date */
+            startsOn: string;
+            /** Format: date */
+            endsOn: string | null;
+        };
+        RecurringErrorDto: {
+            content: string;
+            correction: string | null;
+            count: number;
+        };
+        StudentSummaryDto: {
+            /** @enum {string|null} */
+            cefrLevel: "A1" | "A2" | "B1" | "B2" | "C1" | "C2" | null;
+            goals: string | null;
+            /** @description The newest active contract */
+            activeContract: components["schemas"]["ActiveContractDto"] | null;
+            attendanceRate90d: number | null;
+            lessonsCompleted: number;
+            /** @description Distinct words, shared or not */
+            vocabularyCount: number;
+            /** @description The 5 most frequent */
+            recurringErrors: components["schemas"]["RecurringErrorDto"][];
+            /** Format: date-time */
+            lastLessonAt: string | null;
+            /** Format: date-time */
+            nextLessonAt: string | null;
+            /** @description Pack credits */
+            creditBalance: number;
+        };
+        StudentLessonDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            startsAt: string;
+            durationMin: number;
+            /** @enum {string} */
+            status: "scheduled" | "completed" | "canceled" | "no_show";
+            isMakeup: boolean;
+            meetingUrl: string | null;
+        };
+        StudentLessonsDto: {
+            /** @description Upcoming: soonest first. Past: latest first */
+            items: components["schemas"]["StudentLessonDto"][];
+            nextCursor: string | null;
+        };
+        SharedLogItemDto: {
+            /** @enum {string} */
+            kind: "vocabulary" | "error" | "topic";
+            content: string;
+            correction: string | null;
+        };
+        SharedLogDto: {
+            topic: string | null;
+            homework: string | null;
+            notesShared: string | null;
+            items: components["schemas"]["SharedLogItemDto"][];
+        };
+        StudentLessonDetailDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            startsAt: string;
+            durationMin: number;
+            /** @enum {string} */
+            status: "scheduled" | "completed" | "canceled" | "no_show";
+            isMakeup: boolean;
+            meetingUrl: string | null;
+            log: components["schemas"]["SharedLogDto"] | null;
+        };
+        VocabularyEntryDto: {
+            /** Format: uuid */
+            id: string;
+            content: string;
+            correction: string | null;
+            /** Format: uuid */
+            lessonId: string;
+            /** Format: date-time */
+            lessonStartsAt: string;
+        };
+        VocabularyDto: {
+            /** @description Latest lesson first */
+            items: components["schemas"]["VocabularyEntryDto"][];
+            nextCursor: string | null;
+        };
+        HomeworkDto: {
+            /** Format: uuid */
+            lessonId: string;
+            /** Format: date-time */
+            lessonStartsAt: string;
+            homework: string;
+        };
+        MonthCountDto: {
+            /** @example 2027-01 */
+            month: string;
+            count: number;
+        };
+        ProgressDto: {
+            /** @description Most recent assessment first */
+            levelHistory: components["schemas"]["LevelDto"][];
+            attendanceRate: number | null;
+            lessonsCompleted: number;
+            /** @description Distinct shared words */
+            vocabularyCount: number;
+            /** @description Months that have words, oldest first */
+            vocabularyByMonth: components["schemas"]["MonthCountDto"][];
+        };
+        LastLessonSummaryDto: {
+            /** Format: uuid */
+            lessonId: string;
+            /** Format: date-time */
+            startsAt: string;
+            topic: string | null;
+            homework: string | null;
+            notesShared: string | null;
+        };
+        OverviewDto: {
+            /** @description At most 3, soonest first */
+            nextLessons: components["schemas"]["StudentLessonDto"][];
+            creditBalance: number;
+            openMakeups: number;
+            amountDueCents: number;
+            lastLessonSummary: components["schemas"]["LastLessonSummaryDto"] | null;
         };
     };
     responses: never;
@@ -3154,6 +3489,485 @@ export interface operations {
             };
             /** @description LESSON_NOT_SCHEDULED, SLOT_UNAVAILABLE */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TeacherLessonLogsController_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Private fields included */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonLogDto"];
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NOT_A_TEACHER */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NOT_FOUND, LESSON_LOG_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TeacherLessonLogsController_save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveLessonLogDto"];
+            };
+        };
+        responses: {
+            /** @description Creates or overwrites the log */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonLogDto"];
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NOT_A_TEACHER */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description LESSON_NOT_LOGGABLE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TeacherLessonLogsController_timeline: {
+        parameters: {
+            query?: {
+                /** @description nextCursor of the previous page */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimelineDto"];
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NOT_A_TEACHER */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TeacherLessonLogsController_summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description attendanceRate90d: completed / (completed + no_show + late cancellations by the student that count as given), over the lessons that started in the last 90 days; on-time and teacher cancellations are left out; null when nothing counts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentSummaryDto"];
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NOT_A_TEACHER */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StudentLessonLogsController_list: {
+        parameters: {
+            query: {
+                /** @description nextCursor of the previous page */
+                cursor?: string;
+                scope: "upcoming" | "past";
+            };
+            header?: never;
+            path: {
+                sid: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentLessonsDto"];
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StudentLessonLogsController_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lessonId: string;
+                sid: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description With the shared part of the log */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentLessonDetailDto"];
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StudentLessonLogsController_vocabulary: {
+        parameters: {
+            query?: {
+                /** @description nextCursor of the previous page */
+                cursor?: string;
+                /** @description Part of the word or of its correction */
+                q?: string;
+            };
+            header?: never;
+            path: {
+                sid: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One entry per word, the latest */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VocabularyDto"];
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StudentLessonLogsController_homework: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sid: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Latest lesson first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeworkDto"][];
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StudentLessonLogsController_progress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sid: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description attendanceRate: completed / (completed + no_show + late cancellations by the student that count as given), over the lessons that started in the last 90 days; on-time and teacher cancellations are left out; null when nothing counts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgressDto"];
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StudentLessonLogsController_overview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sid: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OverviewDto"];
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NOT_FOUND */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
