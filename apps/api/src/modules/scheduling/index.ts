@@ -23,6 +23,8 @@ export type { LessonRecord } from './lesson-history.service';
 export type { LessonSummary } from './lesson.mapper';
 export { LessonsService } from './lessons.service';
 export type {
+  AttendanceResult,
+  AttendanceWarning,
   CompletedFilter,
   LessonChanges,
   LessonFilter,

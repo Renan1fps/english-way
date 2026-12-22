@@ -1,18 +1,10 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsInt, IsISO8601, IsOptional, IsUUID, Matches, Max, Min } from 'class-validator';
-import { IfSent, IsCalendarDate, IsWebUrl } from '../../../common/validation';
+import { IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
+import { IfSent, IsCalendarDate, IsInstant, IsWebUrl } from '../../../common/validation';
 import { LESSON_STATUSES } from '../domain/lesson';
 import type { LessonStatus } from '../domain/lesson';
 
 const MAX_DURATION_MIN = 1440;
-// Without an offset an instant would be read in the server's timezone.
-const WITH_OFFSET = /T.*(Z|[+-]\d{2}:?\d{2})$/;
-
-const IsInstant = () => (target: object, key: string) => {
-  IsISO8601({ strict: true })(target, key);
-  Matches(WITH_OFFSET, { message: '$property must be a date-time with an offset' })(target, key);
-};
-
 export class ListLessonsDto {
   @ApiProperty({ format: 'date', description: "First day, in the teacher's timezone" })
   @IsCalendarDate()

@@ -1,6 +1,6 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository } from 'typeorm';
+import { EntityManager, In, Repository } from 'typeorm';
 import { CryptoService } from '../../common/crypto';
 import { isUniqueViolation } from '../../common/db';
 import { ProblemException } from '../../common/errors';
@@ -41,8 +41,10 @@ export class StudentsService {
     this.students = new TenantRepository(repository);
   }
 
-  async getForTeacher(teacherId: string, id: string): Promise<StudentSummary> {
-    return toSummary(await this.students.findOneOrFail(teacherId, id));
+  /** Pass `tx` when in a transaction, so that no second connection is taken while holding locks. */
+  async getForTeacher(teacherId: string, id: string, tx?: EntityManager): Promise<StudentSummary> {
+    const students = tx ? new TenantRepository(tx.getRepository(Student)) : this.students;
+    return toSummary(await students.findOneOrFail(teacherId, id));
   }
 
   /** Names by id, for lists that show who each item belongs to. */

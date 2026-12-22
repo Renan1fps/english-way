@@ -31,15 +31,15 @@ export class LessonViewsService {
     }
     const { startsAt, endsAt } = instantsOf(range, teacher.timezone);
     const filter = { from: startsAt, to: endsAt, studentId };
-    return this.withNames(teacher.teacherId, await this.lessons.list(teacher.teacherId, filter));
+    return this.many(teacher.teacherId, await this.lessons.list(teacher.teacherId, filter));
   }
 
   async one(teacherId: string, lesson: LessonSummary): Promise<LessonDto> {
-    const [view] = await this.withNames(teacherId, [lesson]);
+    const [view] = await this.many(teacherId, [lesson]);
     return view!;
   }
 
-  private async withNames(teacherId: string, lessons: LessonSummary[]): Promise<LessonDto[]> {
+  async many(teacherId: string, lessons: LessonSummary[]): Promise<LessonDto[]> {
     const names = await this.students.getNames(
       teacherId,
       lessons.map((lesson) => lesson.studentId),

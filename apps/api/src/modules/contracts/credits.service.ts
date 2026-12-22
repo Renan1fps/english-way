@@ -87,7 +87,7 @@ export class CreditsService {
     tx?: EntityManager,
   ): Promise<CreditEntryDto> {
     return this.within(tx, async (manager) => {
-      await this.students.getForTeacher(teacherId, studentId);
+      await this.students.getForTeacher(teacherId, studentId, manager);
       await lockForTransaction(manager, creditLockKey(studentId));
       const ledger = this.ledger(manager);
       const [existing] = await ledger.find(teacherId, {

@@ -21,8 +21,11 @@ export class AvailabilityService {
   constructor(private readonly dataSource: DataSource) {}
 
   /** By weekday and start time, as the teacher saved them. */
-  async list(teacherId: string): Promise<AvailabilityWindow[]> {
-    const found = await this.windows(this.dataSource.manager).find(teacherId, {
+  async list(
+    teacherId: string,
+    manager: EntityManager = this.dataSource.manager,
+  ): Promise<AvailabilityWindow[]> {
+    const found = await this.windows(manager).find(teacherId, {
       order: { weekday: 'ASC', startTime: 'ASC' },
     });
     return found.map(({ weekday, startTime, endTime }) => ({

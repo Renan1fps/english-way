@@ -38,6 +38,12 @@ export class ContractsService {
     return toContractSummary(await this.contracts().findOneOrFail(teacherId, contractId));
   }
 
+  /** Whether lessons of the contract use pack credits. False for a lesson with no contract. */
+  async isPack(teacherId: string, contractId: string | null, tx?: EntityManager): Promise<boolean> {
+    if (contractId === null) return false;
+    return (await this.contracts(tx).findOneOrFail(teacherId, contractId)).type === 'pack';
+  }
+
   /**
    * Across all teachers, for background work only: contracts with slots that are active or have
    * not ended before `date`.
@@ -99,7 +105,7 @@ export class ContractsService {
     return this.credits.expire(teacherId, now);
   }
 
-  private contracts(): TenantRepository<Contract> {
-    return new TenantRepository(this.dataSource.getRepository(Contract));
+  private contracts(tx: EntityManager = this.dataSource.manager): TenantRepository<Contract> {
+    return new TenantRepository(tx.getRepository(Contract));
   }
 }

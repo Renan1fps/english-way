@@ -14,6 +14,7 @@ import { lessonErrors } from './lesson.errors';
 import { toLessonSummary } from './lesson.mapper';
 import type { LessonSummary } from './lesson.mapper';
 import { lessonsLockKey } from './lessons-lock';
+import { takePackCredit } from './pack-lesson';
 
 const START_CONSTRAINT = 'lessons_contract_id_starts_at_key';
 const MINUTE_MS = 60_000;
@@ -39,6 +40,12 @@ export type LessonChanges = {
   durationMin?: number;
   meetingUrl?: string | null;
 };
+
+export type AttendanceWarning = 'NO_CREDITS';
+
+export type AttendanceResult = { lesson: LessonSummary; warnings: AttendanceWarning[] };
+
+type Attendance = { lessonId: string; status: 'completed' | 'no_show' };
 
 type Slot = { id?: string; startsAt: Date; durationMin: number };
 
@@ -85,9 +92,27 @@ export class LessonsService {
     return this.list(teacherId, { ...period, studentId });
   }
 
+  /** Scheduled lessons that have ended and wait for the teacher to say what happened. */
+  async listPendingConfirmation(teacherId: string): Promise<LessonSummary[]> {
+    const pending = await this.lessons(this.dataSource.manager)
+      .qb(teacherId, 'lesson')
+      .andWhere(`lesson.status = 'scheduled'`)
+      .andWhere(`lesson.startsAt + make_interval(mins => lesson.durationMin) <= :now`, {
+        now: this.clock.now(),
+      })
+      .orderBy('lesson.startsAt', 'ASC')
+      .getMany();
+    return pending.map(toLessonSummary);
+  }
+
   /** The time taken by lessons that were not canceled and reach into the period. */
-  async getBusyIntervals(teacherId: string, from: Date, to: Date): Promise<Interval[]> {
-    const lessons = await this.takenBetween(this.dataSource.manager, teacherId, { from, to });
+  async getBusyIntervals(
+    teacherId: string,
+    from: Date,
+    to: Date,
+    manager: EntityManager = this.dataSource.manager,
+  ): Promise<Interval[]> {
+    const lessons = await this.takenBetween(manager, teacherId, { from, to });
     return lessons.map(({ startsAt, durationMin }) => ({
       startsAt,
       endsAt: new Date(startsAt.getTime() + durationMin * MINUTE_MS),
@@ -123,14 +148,48 @@ export class LessonsService {
       contractId: contract?.id ?? null,
       meetingUrl: input.meetingUrl ?? contract?.defaultMeetingUrl ?? null,
     };
+    return this.insertLesson(teacherId, columns, tx);
+  }
+
+  /** `createLesson` without its reads, for a caller that did them before taking a lock. */
+  insertLesson(teacherId: string, columns: NewLesson, tx?: EntityManager): Promise<LessonSummary> {
     return this.writing(teacherId, tx, async (manager) => {
-      await this.assertFree(manager, teacherId, input);
+      await this.assertFree(manager, teacherId, columns);
       const lesson = await this.lessons(manager).save(teacherId, columns);
       const saved = toLessonSummary(
         await this.lessons(manager).findOneOrFail(teacherId, lesson.id),
       );
       await this.hooks.onScheduled(saved, manager);
       return saved;
+    });
+  }
+
+  /**
+   * The lesson was given. Uses a pack credit once; with none left it still completes and warns.
+   * Only a scheduled lesson: 409 `LESSON_NOT_SCHEDULED` otherwise.
+   */
+  complete(teacherId: string, lessonId: string, tx?: EntityManager): Promise<AttendanceResult> {
+    return this.attend(teacherId, { lessonId, status: 'completed' }, tx);
+  }
+
+  /** The student did not come, which counts as given. */
+  markNoShow(teacherId: string, lessonId: string): Promise<AttendanceResult> {
+    return this.attend(teacherId, { lessonId, status: 'no_show' });
+  }
+
+  private async attend(
+    teacherId: string,
+    { lessonId, status }: Attendance,
+    tx?: EntityManager,
+  ): Promise<AttendanceResult> {
+    return this.writing(teacherId, tx, async (manager) => {
+      const lesson = await this.lessons(manager).findOneOrFail(teacherId, lessonId);
+      if (lesson.status !== 'scheduled') throw lessonErrors.notScheduled();
+      const isPack = await this.contracts.isPack(teacherId, lesson.contractId, manager);
+      Object.assign(lesson, { status, countsAsGiven: true });
+      const saved = toLessonSummary(await this.lessons(manager).save(teacherId, lesson));
+      const isCovered = !isPack || (await takePackCredit(this.contracts, saved, manager));
+      return { lesson: saved, warnings: isCovered ? [] : ['NO_CREDITS'] };
     });
   }
 
