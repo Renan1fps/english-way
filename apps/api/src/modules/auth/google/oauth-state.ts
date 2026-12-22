@@ -3,7 +3,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 export const OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
 
 // Separates this signature from any other made with the same secret.
-const PURPOSE = 'google-oauth-state';
+const SIGN_IN_PURPOSE = 'google-oauth-state';
 
 /** What has to survive the trip to Google, in a cookie only this browser holds. */
 export type OAuthState = {
@@ -14,24 +14,29 @@ export type OAuthState = {
   next?: string;
 };
 
-function signatureOf(body: string, secret: string): Buffer {
-  return createHmac('sha256', secret).update(`${PURPOSE}.${body}`).digest();
+function signatureOf(body: string, secret: string, purpose: string): Buffer {
+  return createHmac('sha256', secret).update(`${purpose}.${body}`).digest();
 }
 
-export function signState(state: OAuthState, secret: string): string {
+/** Another flow passes its own `purpose`, so that neither accepts the other's cookie. */
+export function signState<T extends { expiresAt: number }>(
+  state: T,
+  secret: string,
+  purpose = SIGN_IN_PURPOSE,
+): string {
   const body = Buffer.from(JSON.stringify(state)).toString('base64url');
-  return `${body}.${signatureOf(body, secret).toString('base64url')}`;
+  return `${body}.${signatureOf(body, secret, purpose).toString('base64url')}`;
 }
 
 /** The state of an untampered and unexpired cookie, otherwise null. */
-export function readState(
+export function readState<T extends { expiresAt: number } = OAuthState>(
   cookie: string,
-  { secret, now }: { secret: string; now: Date },
-): OAuthState | null {
+  { secret, now, purpose = SIGN_IN_PURPOSE }: { secret: string; now: Date; purpose?: string },
+): T | null {
   const [body = '', signature = ''] = cookie.split('.');
-  const expected = signatureOf(body, secret);
+  const expected = signatureOf(body, secret, purpose);
   const actual = Buffer.from(signature, 'base64url');
   if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) return null;
-  const state = JSON.parse(Buffer.from(body, 'base64url').toString()) as OAuthState;
+  const state = JSON.parse(Buffer.from(body, 'base64url').toString()) as T;
   return state.expiresAt > now.getTime() ? state : null;
 }

@@ -10,6 +10,7 @@ import { StorageModule } from './common/storage';
 import { DatabaseModule } from './database/database.module';
 import { AuthModule } from './modules/auth';
 import { LessonLogsModule } from './modules/lesson-logs';
+import { CalendarModule } from './modules/calendar';
 import { BillingModule } from './modules/billing';
 import { MaterialsModule } from './modules/materials';
 import { PoliciesModule } from './modules/policies';
@@ -38,6 +39,7 @@ import { TeachersModule } from './modules/teachers';
     MaterialsModule,
     SchedulingModule,
     LessonLogsModule,
+    CalendarModule,
     BillingModule,
     RemindersModule,
   ],

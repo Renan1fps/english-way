@@ -3283,6 +3283,173 @@
         ]
       }
     },
+    "/teacher/calendar/connect": {
+      "get": {
+        "operationId": "CalendarController_connect",
+        "parameters": [],
+        "responses": {
+          "302": {
+            "description": "To Google, or to /app/configuracoes?calendar=erro"
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          },
+          "403": {
+            "description": "NOT_A_TEACHER"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "teacher"
+        ]
+      }
+    },
+    "/teacher/calendar/callback": {
+      "get": {
+        "operationId": "CalendarController_callback",
+        "parameters": [
+          {
+            "name": "state",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "code",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "To /app/configuracoes?calendar=ok, or calendar=erro"
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          },
+          "403": {
+            "description": "NOT_A_TEACHER"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "teacher"
+        ]
+      }
+    },
+    "/teacher/calendar": {
+      "get": {
+        "operationId": "CalendarController_read",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          },
+          "403": {
+            "description": "NOT_A_TEACHER"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "teacher"
+        ]
+      },
+      "patch": {
+        "operationId": "CalendarController_update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCalendarDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED"
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          },
+          "403": {
+            "description": "NOT_A_TEACHER"
+          },
+          "404": {
+            "description": "NOT_FOUND: not connected"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "teacher"
+        ]
+      },
+      "delete": {
+        "operationId": "CalendarController_disconnect",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Events already created stay in the calendar"
+          },
+          "401": {
+            "description": "UNAUTHENTICATED"
+          },
+          "403": {
+            "description": "NOT_A_TEACHER"
+          },
+          "404": {
+            "description": "NOT_FOUND: not connected"
+          }
+        },
+        "security": [
+          {
+            "th_session": []
+          }
+        ],
+        "tags": [
+          "teacher"
+        ]
+      }
+    },
     "/teacher/charges": {
       "get": {
         "operationId": "ChargesController_list",
@@ -6452,6 +6619,42 @@
           "openMakeups",
           "amountDueCents",
           "lastLessonSummary"
+        ]
+      },
+      "CalendarDto": {
+        "type": "object",
+        "properties": {
+          "connected": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "broken"
+            ],
+            "nullable": true,
+            "description": "broken: Google refused the access and the teacher has to connect again"
+          },
+          "createMeetLinks": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "connected",
+          "status",
+          "createMeetLinks"
+        ]
+      },
+      "UpdateCalendarDto": {
+        "type": "object",
+        "properties": {
+          "createMeetLinks": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "createMeetLinks"
         ]
       },
       "ChargeDto": {

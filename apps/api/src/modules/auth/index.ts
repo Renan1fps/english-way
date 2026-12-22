@@ -3,6 +3,7 @@ export type { InviteAcceptor, MeContributor, UserRegisteredHandler } from './aut
 export { AuthModule } from './auth.module';
 export { AuthService } from './auth.service';
 export { MeDto } from './dto/me.dto';
+export { OAUTH_STATE_TTL_MS, readState, signState } from './google/oauth-state';
 export { NAME_MAX_LENGTH } from './dto/register.dto';
 export type { AuthTokenKind } from './entities/auth-token.entity';
 export { PASSWORD_MIN_LENGTH } from './password-hasher';

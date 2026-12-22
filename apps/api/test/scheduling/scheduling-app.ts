@@ -44,12 +44,8 @@ export async function reset(context: SchedulingApp) {
 
 /** Runs what was enqueued, as the worker would. */
 export async function drainJobs({ app, jobs }: SchedulingApp): Promise<void> {
-  for (const { data } of jobs.jobs.splice(0)) {
-    await runJob(
-      app,
-      'lessons.generate-recurring',
-      data as JobPayloads['lessons.generate-recurring'],
-    );
+  for (const { name, data } of jobs.jobs.splice(0)) {
+    await runJob(app, name, data as JobPayloads[typeof name]);
   }
 }
 

@@ -30,3 +30,10 @@ test.each(['', 'abc', 'abc.def', signState(state, 'x'.repeat(32))])(
     expect(readState(cookie, { secret, now })).toBeNull();
   },
 );
+
+test('Não deve aceitar o cookie de outro fluxo assinado com o mesmo segredo', () => {
+  const other = signState(state, secret, 'google-calendar-state');
+  expect(readState(other, { secret, now })).toBeNull();
+  expect(readState(signState(state, secret), { secret, now, purpose: 'other' })).toBeNull();
+  expect(readState(other, { secret, now, purpose: 'google-calendar-state' })).toEqual(state);
+});

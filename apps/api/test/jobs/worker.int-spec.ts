@@ -50,9 +50,16 @@ describe('Processo worker', () => {
   });
 
   afterAll(async () => {
-    await boss.unschedule('system.heartbeat');
-    await boss.deleteAllJobs();
-    await app.close();
+    // Stops the workers and supervision first: deleteAllJobs() truncates the job tables, which
+    // deadlocks with their queries. The pool stays open until the app closes.
+    await boss.stop({ graceful: true, close: false });
+    try {
+      await boss.unschedule('system.heartbeat');
+      await boss.deleteAllJobs();
+    } finally {
+      // A worker left running keeps Jest from ever exiting.
+      await app.close();
+    }
     await truncateAll();
   });
 

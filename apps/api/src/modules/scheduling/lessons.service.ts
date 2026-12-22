@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { DataSource, EntityManager } from 'typeorm';
+import { DataSource, EntityManager, IsNull } from 'typeorm';
 import { Clock } from '../../common/clock';
 import { isUniqueViolation, lockForTransaction, runInTransaction } from '../../common/db';
 import { TenantRepository } from '../../common/tenant';
@@ -71,6 +71,30 @@ export class LessonsService {
   async getForTeacher(teacherId: string, lessonId: string): Promise<LessonSummary> {
     const lessons = this.lessons(this.dataSource.manager);
     return toLessonSummary(await lessons.findOneOrFail(teacherId, lessonId));
+  }
+
+  /** Null when it no longer exists, as after its contract stopped calling for it. */
+  async findForTeacher(teacherId: string, lessonId: string): Promise<LessonSummary | null> {
+    const lessons = this.lessons(this.dataSource.manager);
+    const [lesson] = await lessons.find(teacherId, { where: { id: lessonId } });
+    return lesson ? toLessonSummary(lesson) : null;
+  }
+
+  /**
+   * What the calendar sync learned about a lesson. The meeting link fills an empty one only. No
+   * hooks run and the lesson does not count as edited.
+   */
+  async recordCalendarEvent(
+    teacherId: string,
+    lessonId: string,
+    { calendarEventId, meetingUrl }: { calendarEventId: string | null; meetingUrl: string | null },
+  ): Promise<void> {
+    // TypeORM drops an empty condition, which would reach other teachers' lessons.
+    if (!teacherId || !lessonId) throw new Error('A teacherId and a lessonId are required');
+    const lessons = this.dataSource.getRepository(Lesson);
+    const lesson = { id: lessonId, teacherId };
+    await lessons.update(lesson, { calendarEventId });
+    if (meetingUrl) await lessons.update({ ...lesson, meetingUrl: IsNull() }, { meetingUrl });
   }
 
   /** Lessons that start in the period, oldest first. */
